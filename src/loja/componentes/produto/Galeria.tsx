@@ -8,7 +8,7 @@ import type { FotoGaleria } from "./dados";
 import { FotoSlide } from "./FotoSlide";
 import { Visualizador } from "./Visualizador";
 
-// Na página de produto, uma foto ocupa a coluna inteira em uma moldura fixa de 5:6.
+// Na página de produto, as fotos ficam lado a lado no desktop e deslizam uma por vez no celular.
 // No projeto de quarto, a galeria passa atrás do painel e conserva a composição de vários slides.
 // As duas versões compartilham navegação, rolagem com snap e visualizador em tela cheia.
 export function Galeria({ nome, fotos, temComplementos = false, compacta = false }: { nome: string; fotos: FotoGaleria[]; temComplementos?: boolean; compacta?: boolean }) {
@@ -19,6 +19,11 @@ export function Galeria({ nome, fotos, temComplementos = false, compacta = false
   const [noFim, setNoFim] = useState(false);
   const [aberto, setAberto] = useState<number | null>(null);
   const total = fotos.length;
+  const sizes = compacta
+    ? total > 1
+      ? "(min-width: 1280px) 385px, (min-width: 992px) calc(50vw - 255px), 100vw"
+      : "(min-width: 1280px) 772px, (min-width: 992px) calc(100vw - 508px), 100vw"
+    : "(min-width: 992px) 44vw, (min-width: 768px) 50vw, 100vw";
 
   const medir = useCallback(() => {
     const elemento = trilho.current;
@@ -67,7 +72,7 @@ export function Galeria({ nome, fotos, temComplementos = false, compacta = false
                 <FotoSlide
                   foto={foto}
                   tingir
-                  sizes={compacta ? "(min-width: 1280px) 772px, (min-width: 992px) calc(100vw - 508px), 100vw" : "(min-width: 992px) 44vw, (min-width: 768px) 50vw, 100vw"}
+                  sizes={sizes}
                   preload={indice === 0}
                   className={quadro}
                 />
@@ -227,7 +232,14 @@ const segmento = css({ display: "block", h: "full", bg: "escuro", transform: "tr
 
 const secaoCompacta = css({ position: "relative", minW: "0" });
 const molduraCompacta = css({ position: "relative", overflow: "hidden", borderRadius: { desktop: "cartao" } });
-const trilhoCompacto = css({ position: "relative" });
-const slideCompacto = css({ w: "full" });
+const trilhoCompacto = css({
+  position: "relative",
+  display: { desktop: "grid" },
+  gridTemplateColumns: { desktop: "[repeat(2, minmax(0, 1fr))]" },
+  gap: { desktop: "[2px]" },
+  overflowX: { desktop: "hidden" },
+  scrollSnapType: { desktop: "none" },
+});
+const slideCompacto = css({ w: "full", "&:only-child": { gridColumn: { desktop: "1 / -1" } } });
 const controlesCompactos = css({ right: { base: "3", desktop: "5" } });
-const setasCompactas = css({ display: "inline-flex" });
+const setasCompactas = css({ display: { base: "inline-flex", desktop: "none" } });
