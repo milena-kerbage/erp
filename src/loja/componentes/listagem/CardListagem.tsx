@@ -8,7 +8,6 @@ import { SeloTecido } from "@/loja/componentes/produto/SeloTecido";
 import { BotaoFavoritar } from "@/loja/componentes/produto/BotaoFavoritar";
 import { classeDaCor } from "@/loja/componentes/produto/cores";
 import type { CorProduto, FotoGaleria, VarianteCor } from "@/loja/componentes/produto/dados";
-import { aproximarFotoDoCard } from "@/loja/componentes/produto/FotoProduto";
 import { FotoSlide } from "@/loja/componentes/produto/FotoSlide";
 import { DESCONTO_PIX_PERCENTUAL } from "@/loja/lib/carrinho/totais";
 import { precoOuConsulta, semPreco } from "@/loja/lib/formatacao/moeda";
@@ -71,7 +70,7 @@ export function CardListagem({ dados }: { dados: DadosCard }) {
         <div key={atual.slug} className={conjuntoFotos}>
           {atual.fotos.map((foto, posicao) => (
             <div key={`${foto.tom}-${posicao}`} data-visivel={posicao === indice || undefined} className={camada}>
-              <FotoSlide foto={foto} tingir sizes="(min-width: 992px) 38vw, (min-width: 768px) 58vw, 100vw" className={cx(molduraFoto, foto.src && aproximarFotoDoCard)} />
+              <FotoSlide foto={foto} tingir sizes="(min-width: 992px) 38vw, (min-width: 768px) 58vw, 100vw" className={molduraFoto} />
             </div>
           ))}
         </div>

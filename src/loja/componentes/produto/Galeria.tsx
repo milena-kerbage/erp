@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { css, cx } from "styled-system/css";
 import { ArrowLeft, ArrowRight, ArrowsOut, BabyCarriage } from "@/loja/componentes/icones";
 import { controleClaro } from "@/loja/componentes/inicio/estilos";
@@ -8,7 +8,7 @@ import type { FotoGaleria } from "./dados";
 import { FotoSlide } from "./FotoSlide";
 import { Visualizador } from "./Visualizador";
 
-// Na página de produto, uma foto ocupa a coluna inteira e a moldura acompanha sua proporção.
+// Na página de produto, uma foto ocupa a coluna inteira em uma moldura fixa de 5:6.
 // No projeto de quarto, a galeria passa atrás do painel e conserva a composição de vários slides.
 // As duas versões compartilham navegação, rolagem com snap e visualizador em tela cheia.
 export function Galeria({ nome, fotos, temComplementos = false, compacta = false }: { nome: string; fotos: FotoGaleria[]; temComplementos?: boolean; compacta?: boolean }) {
@@ -19,7 +19,6 @@ export function Galeria({ nome, fotos, temComplementos = false, compacta = false
   const [noFim, setNoFim] = useState(false);
   const [aberto, setAberto] = useState<number | null>(null);
   const total = fotos.length;
-  const proporcao = Math.min(1.85, Math.max(0.65, (fotos[atual] ?? fotos[0])?.proporcao ?? 1));
 
   const medir = useCallback(() => {
     const elemento = trilho.current;
@@ -55,7 +54,7 @@ export function Galeria({ nome, fotos, temComplementos = false, compacta = false
       <a href="#painel-compra" className={pular}>
         Pular galeria
       </a>
-      <div className={compacta ? molduraCompacta : moldura} style={compacta ? { "--proporcao-foto": proporcao } as CSSProperties : undefined}>
+      <div className={compacta ? molduraCompacta : moldura}>
         <ul ref={trilho} onScroll={medir} className={cx(trilhoGaleria, compacta ? trilhoCompacto : trilhoSobreposto)}>
           {fotos.map((foto, indice) => (
             <li key={`${foto.tom}-${indice}`} className={cx(slide, compacta ? slideCompacto : slideSobreposto)}>
@@ -68,9 +67,9 @@ export function Galeria({ nome, fotos, temComplementos = false, compacta = false
                 <FotoSlide
                   foto={foto}
                   tingir
-                  sizes={compacta ? "(min-width: 1280px) 690px, (min-width: 992px) 54vw, 100vw" : "(min-width: 992px) 44vw, (min-width: 768px) 50vw, 100vw"}
+                  sizes={compacta ? "(min-width: 1280px) 772px, (min-width: 992px) calc(100vw - 508px), 100vw" : "(min-width: 992px) 44vw, (min-width: 768px) 50vw, 100vw"}
                   preload={indice === 0}
-                  className={compacta ? quadroCompacto : quadro}
+                  className={quadro}
                 />
               </button>
             </li>
@@ -230,6 +229,5 @@ const secaoCompacta = css({ position: "relative", minW: "0" });
 const molduraCompacta = css({ position: "relative", overflow: "hidden", borderRadius: { desktop: "cartao" } });
 const trilhoCompacto = css({ position: "relative" });
 const slideCompacto = css({ w: "full" });
-const quadroCompacto = css({ w: "full", aspectRatio: "[var(--proporcao-foto)]", maxH: { desktop: "[850px]" }, bg: "fundoSutil" });
 const controlesCompactos = css({ right: { base: "3", desktop: "5" } });
 const setasCompactas = css({ display: "inline-flex" });

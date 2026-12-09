@@ -3,13 +3,12 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { css } from "styled-system/css";
 import { Avaliacoes } from "@/loja/componentes/produto/Avaliacoes";
 import { produtoParaPagina } from "@/loja/componentes/produto/apresentacaoPdp";
-import { abasDe, destaquesDe, fotosDoProduto, linhaDe, usoDe } from "@/loja/componentes/produto/dados";
-import { Destaques } from "@/loja/componentes/produto/Destaques";
+import { abasDe, fotosDoProduto } from "@/loja/componentes/produto/dados";
 import { Galeria } from "@/loja/componentes/produto/Galeria";
 import { GavetaDetalhes } from "@/loja/componentes/produto/GavetaDetalhes";
-import { type Look, Looks } from "@/loja/componentes/produto/Looks";
+import { Looks } from "@/loja/componentes/produto/Looks";
 import { PainelCompra } from "@/loja/componentes/produto/PainelCompra";
-import { FaleComAtelie, HeroLinha, PensadoPara, PorQueVaiAmar, recuo, VoceTambem } from "@/loja/componentes/produto/secoes";
+import { recuo, VoceTambem } from "@/loja/componentes/produto/secoes";
 import { JsonLd } from "@/loja/componentes/seo/JsonLd";
 import { indiceDaLoja } from "@/lib/loja/catalogo";
 import { PRONTA_ENTREGA, type Produto } from "@/loja/lib/catalogo/exemplos";
@@ -61,21 +60,16 @@ export default async function PaginaProduto({ params }: PageProps<"/loja/produto
   const produto = produtoParaPagina(cadastrado);
   const complementos = buscarVarios(produto.complementos).slice(0, 4).map(produtoParaPagina);
   const semelhantes = buscarVarios(produto.semelhantes).slice(0, 8).map(produtoParaPagina);
-  const categoria = produto.trilha.at(-1);
   const avaliacoes = await avaliacoesIniciais(produto.slug);
   const resumo = avaliacoes && avaliacoes.resumo.total > 0 ? { nota: avaliacoes.resumo.media, total: avaliacoes.resumo.total } : null;
-  const descricoes = [...new Set(produto.descricao.filter((texto) => texto !== produto.resumo))];
+  const descricoes = [...new Set([produto.resumo, ...produto.descricao].filter(Boolean))];
   const abas = abasDe(produto);
   if (descricoes.length > 0) {
     abas[0].grupos.unshift({ titulo: "Sobre a peça", itens: descricoes.map((texto, indice) => [`Item ${indice + 1}`, texto]) });
   }
   const fotos = fotosDoProduto(produto);
   const peca = (outro: Produto) => ({ slug: outro.slug, nome: outro.nome, preco: outro.preco, foto: fotosDoProduto(outro)[0] });
-  const looks: Look[] = [
-    { titulo: "Peças que combinam", pecas: complementos.map(peca) },
-    { titulo: categoria ? `Mais ${categoria.rotulo.toLowerCase()}` : "Mais peças do ateliê", pecas: semelhantes.slice(0, 4).map(peca) },
-    { titulo: "Mais do ateliê", pecas: semelhantes.slice(4, 8).map(peca) },
-  ].filter((look) => look.pecas.length >= 2);
+  const looks = complementos.length >= 2 ? [{ titulo: "Peças que combinam", pecas: complementos.map(peca) }] : [];
 
   return (
     <article data-pagina-produto className={pagina}>
@@ -99,12 +93,7 @@ export default async function PaginaProduto({ params }: PageProps<"/loja/produto
           />
         </aside>
       </section>
-      <PensadoPara uso={usoDe(produto)} />
-      <PorQueVaiAmar texto={produto.resumo} />
       <div className={recuo}><GavetaDetalhes nome={produto.nome} sku={produto.sku} abas={abas} /></div>
-      <FaleComAtelie nome={produto.nome} />
-      <HeroLinha linha={linhaDe(produto)} />
-      <Destaques frase="Do seu jeito: qualquer peça pode ser personalizada ou modificada." destaques={destaquesDe(produto)} fotos={fotos} />
       <Looks looks={looks} href={produto.trilha[0]?.href ?? "/"} />
       <Avaliacoes produto={{ slug: produto.slug, nome: produto.nome }} inicial={avaliacoes} />
       <VoceTambem produtos={semelhantes} />

@@ -1,5 +1,4 @@
 import { Midia } from "@/loja/componentes/inicio/Midia";
-import { css, cx } from "styled-system/css";
 import type { FotoGaleria } from "./dados";
 import { FotoProduto } from "./FotoProduto";
 
@@ -33,9 +32,7 @@ export function FotoSlide({
       sizes={sizes}
       preload={preload}
       parallax={parallax}
-      className={cx(foto.src && !parallax && imagemInteira, className)}
+      className={className}
     />
   );
 }
-
-const imagemInteira = css({ "& img": { objectFit: "contain" } });

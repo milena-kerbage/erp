@@ -34,11 +34,11 @@ test('a PDP simplifica ficha, opções e descrição sem alterar os dados do cad
   assert.equal(original.atributos.tecido[0], '400 fios egípcios');
 });
 
-test('galerias compartilham o limite de duas fotos e usam a proporção de cada original', () => {
+test('galerias mantêm até duas fotos mesmo com proporções diferentes', () => {
   const capa = { src: '/capa.webp', alt: 'Kit inteiro', tipo: 'principal', largura: 800, altura: 1000 };
   const detalhe = { src: '/detalhe.webp', alt: 'Bordado', tipo: 'detalhe', largura: 1600, altura: 1000 };
   const outro = { src: '/outro.webp', alt: 'Avesso', tipo: 'detalhe', largura: 1000, altura: 1000 };
   const produto = { slug: 'kit', nome: 'Kit', caminho: '/kit-berco/kits', atributos: {} };
-  assert.deepEqual(fotosDoProduto({ ...produto, imagens: [capa] }).map(({ proporcao }) => proporcao), [0.8]);
-  assert.deepEqual(fotosDoProduto({ ...produto, imagens: [capa, detalhe, outro] }).map(({ proporcao }) => proporcao), [0.8, 1.6]);
+  assert.deepEqual(fotosDoProduto({ ...produto, imagens: [capa] }).map(({ src }) => src), ['/capa.webp']);
+  assert.deepEqual(fotosDoProduto({ ...produto, imagens: [capa, detalhe, outro] }).map(({ src }) => src), ['/capa.webp', '/detalhe.webp']);
 });
