@@ -4,16 +4,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { css } from "styled-system/css";
+import { semOcultos } from "@/loja/lib/modulos";
 import { useCliente } from "./estadoConta";
 
 // Abas de Minha conta. Dados pessoais e Segurança só aparecem com a cliente logada.
-const ABAS = [
+const ABAS = semOcultos([
   { rotulo: "Visão geral", href: "/conta" },
   { rotulo: "Pedidos", href: "/conta/pedidos" },
   { rotulo: "Favoritos", href: "/conta/favoritos" },
   { rotulo: "Dados pessoais", href: "/conta/dados", logada: true },
   { rotulo: "Segurança", href: "/conta/seguranca", logada: true },
-];
+]);
 
 // Abas horizontais (rolam no celular), a atual sublinhada. O caminho público chega por reescrita do
 // proxy (/conta → /loja/conta): lido depois de montar, para o HTML do servidor não divergir.

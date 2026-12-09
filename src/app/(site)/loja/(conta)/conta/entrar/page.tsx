@@ -5,7 +5,7 @@ import { metadataPagina } from "@/loja/lib/seo/institucional";
 
 export const metadata = metadataPagina({
   titulo: "Entrar",
-  descricao: "Entre na sua conta da loja do Ateliê Milena Kerbage para fazer e acompanhar pedidos.",
+  descricao: "Entre na sua conta do Ateliê Milena Kerbage para gerenciar seus dados e acessar seu cupom.",
   caminho: "/conta/entrar",
   indexar: false,
 });

@@ -125,7 +125,7 @@ export const PERGUNTAS: Pergunta[] = [
     tema: "como-fazer-pedido",
     pergunta: "Preciso criar conta ou fazer login?",
     resposta:
-      "Você pode consultar e comprar com a equipe pelo WhatsApp. A conta do site permite consultar seus dados e pedidos antigos registrados na loja.",
+      "Você pode consultar e comprar diretamente com a equipe pelo WhatsApp. Criar uma conta é opcional.",
     link: { rotulo: "Abrir Minha conta", href: "/conta" },
   },
   {
@@ -261,7 +261,7 @@ export const PERGUNTAS: Pergunta[] = [
     tema: "perguntas-frequentes",
     pergunta: "Preciso criar conta para fazer o pedido?",
     resposta:
-      "Você pode consultar as peças diretamente com o ateliê pelo WhatsApp. Use a conta se quiser ver seus dados ou o histórico de pedidos antigos registrados no site.",
+      "Você pode consultar as peças e fazer seu pedido diretamente com o ateliê pelo WhatsApp.",
   },
   {
     id: "esqueci-senha",
@@ -276,7 +276,7 @@ export const PERGUNTAS: Pergunta[] = [
     tema: "perguntas-frequentes",
     pergunta: "Por que meus favoritos não aparecem em outro aparelho?",
     resposta:
-      "Pedidos antigos registrados com a conta ficam disponíveis depois do login. Os favoritos ficam no navegador em que você usou a loja.",
+      "Os favoritos ficam salvos no navegador em que você usou a loja.",
     link: { rotulo: "Abrir Minha conta", href: "/conta" },
   },
   {

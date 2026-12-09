@@ -39,10 +39,10 @@ export default function Privacidade() {
 
         <h2 id="resumo">Em poucas palavras</h2>
         <ul>
-          <li>Para fazer pedidos, você cria uma conta com o mínimo: nome, WhatsApp, e-mail e senha. Os demais dados são opcionais.</li>
-          <li>O pedido fica registrado na sua conta e segue na mensagem que você mesma envia ao WhatsApp do ateliê. O site não cobra nada.</li>
+          <li>Você pode fazer e acompanhar pedidos pelo WhatsApp do ateliê. Criar uma conta no site é opcional.</li>
+          <li>Se você criar uma conta, pedimos nome, WhatsApp, e-mail e senha. Os demais dados são opcionais.</li>
           <li>Você pode corrigir os seus dados e excluir a conta quando quiser, em <Link href="/conta/seguranca">Minha conta</Link>.</li>
-          <li>Sacola e favoritos ficam salvos só no seu navegador, e você pode apagar quando quiser.</li>
+          <li>Os favoritos ficam no seu navegador. Você pode remover as peças que salvou quando quiser.</li>
           <li>Cookies de análise e de anúncios só com a sua autorização.</li>
         </ul>
 
@@ -59,10 +59,8 @@ export default function Privacidade() {
         <h2 id="dados">Quais dados usamos</h2>
         <h3>Quando você faz um pedido</h3>
         <p>
-          O pedido é feito com a sua conta (veja <a href="#conta">Conta de cliente</a>). Registramos no nosso servidor as peças, os valores
-          “a partir de”, o cupom usado e, se você quiser, cidade/UF ou CEP, a preferência por retirar no ateliê e observações (como o nome
-          para o bordado e a data prevista do parto), junto com o seu nome, WhatsApp e e-mail. A mensagem do pedido abre no seu WhatsApp e só
-          chega à conversa com o ateliê se você enviar.
+          A equipe registra no sistema interno as peças, os valores, o cupom usado e as informações necessárias para atender ao pedido,
+          como dados de contato, entrega e personalização. O sistema também pode guardar pedidos de versões anteriores da loja.
         </p>
         <h3>Na conversa com a vendedora</h3>
         <p>
@@ -72,9 +70,9 @@ export default function Privacidade() {
         </p>
         <h3>Salvos no seu aparelho</h3>
         <p>
-          A sacola, os favoritos, as preferências de compra e uma cópia do resumo dos pedidos enviados deste aparelho (incluindo a mensagem,
-          com nome e WhatsApp) ficam no armazenamento local do seu navegador, para você rever em <Link href="/conta">Minha conta</Link>.
-          Essa cópia não sai do aparelho. A sessão da conta usa um cookie técnico, necessário para manter você conectada. Veja a lista completa na <Link href="/politicas/cookies">Política de cookies</Link>.
+          Os favoritos ficam no armazenamento local do navegador. Se você usou versões anteriores da loja, a sacola, as preferências de
+          compra e cópias dos resumos de pedidos (incluindo a mensagem, com nome e WhatsApp) também podem estar salvas no aparelho.
+          A sessão da conta usa um cookie técnico para manter você conectada. Veja como remover dados locais na <Link href="/politicas/cookies">Política de cookies</Link>.
         </p>
         <h3>Localização para o frete</h3>
         <p>
@@ -104,11 +102,10 @@ export default function Privacidade() {
           e-mails pela loja.
         </p>
         <p>
-          Enquanto você está com a conta aberta, guardamos também uma cópia da sua sacola (as peças, as opções escolhidas, as quantidades
-          e o valor “a partir de”, com a data da última mudança), para você retomar em outro aparelho e para a equipe poder ajudar a
-          concluir um pedido que ficou parado: a vendedora pode mandar uma mensagem pelo WhatsApp, nunca de forma automática. Sem login,
-          a sacola fica só no seu navegador. O cadastro também entra no nosso controle de atendimento (CRM), com os pedidos feitos; para
-          apagar esse registro também, peça pelo WhatsApp {EMPRESA.whatsapp.exibicao} ou pelo e-mail{" "}
+          Cópias de sacolas de versões anteriores da loja podem estar guardadas na conta, com as peças, opções, quantidades, valores e data
+          da última mudança. A equipe pode usar essas informações para ajudar a concluir um pedido pelo WhatsApp. O cadastro também entra
+          no nosso controle de atendimento (CRM), com os pedidos feitos. Para solicitar a exclusão do registro no CRM, peça pelo WhatsApp
+          {" "}{EMPRESA.whatsapp.exibicao} ou pelo e-mail{" "}
           <a href={`mailto:${EMPRESA.emailPrivacidade}`}>{EMPRESA.emailPrivacidade}</a>.
         </p>
         <p>
@@ -143,7 +140,7 @@ export default function Privacidade() {
             <strong>Atender e entregar o seu pedido</strong>, a seu pedido: procedimentos preliminares e execução do contrato de compra.
           </li>
           <li>
-            <strong>Lembrar a sacola, os favoritos e os pedidos enviados</strong> no seu aparelho: funcionamento do serviço que você usa.
+            <strong>Guardar seus favoritos</strong> no seu aparelho: funcionamento do serviço que você usa.
           </li>
           <li>
             <strong>Saber de onde vêm as visitas</strong>, sem identificar você: legítimo interesse, com dados mínimos.

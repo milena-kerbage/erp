@@ -89,10 +89,10 @@ export function proxyLoja(request: NextRequest): NextResponse {
   const legado = destinoLegado(caminho);
   const destinoOculto = legado ?? caminho;
   if (rotaOculta(destinoOculto)) {
-    const destino = new URL(request.url);
-    destino.pathname = /^\/(carrinho|checkout)(\/|$)/.test(destinoOculto) ? "/ajuda/como-fazer-pedido" : "/";
-    destino.search = "";
-    return comCabecalhos(NextResponse.redirect(destino, 307));
+    let destino = "/";
+    if (/^\/conta\/pedidos(\/|$)/.test(destinoOculto)) destino = "/conta";
+    if (/^\/(carrinho|checkout)(\/|$)/.test(destinoOculto)) destino = "/ajuda/como-fazer-pedido";
+    return comCabecalhos(NextResponse.redirect(new URL(destino, request.url), 307));
   }
 
   // Endereços antigos (ex.: /projetos/** → /personalizado/**): 308 com a busca preservada.

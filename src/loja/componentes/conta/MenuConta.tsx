@@ -7,6 +7,7 @@ import { css, cx } from "styled-system/css";
 import { CabecalhoDropdown, DivisorDropdown, Dropdown, ItemDropdown, TituloDropdown } from "@/loja/componentes/layout/Dropdown";
 import { Heart, IdentificationCard, Package, SignIn, SignOut, User, UserPlus } from "@/loja/componentes/icones";
 import { PERCENTUAL_BOAS_VINDAS } from "@/loja/lib/contas/regras";
+import { MODULOS } from "@/loja/lib/modulos";
 import { AvatarCliente } from "./AvatarCliente";
 import { sairDaConta, useConta } from "./estadoConta";
 
@@ -59,9 +60,11 @@ export function MenuConta({ variante = "pilula" }: { variante?: "pilula" | "comp
             <ItemDropdown href="/conta" icone={<User aria-hidden />}>
               Minha conta
             </ItemDropdown>
-            <ItemDropdown href="/conta/pedidos" icone={<Package aria-hidden />}>
-              Pedidos
-            </ItemDropdown>
+            {MODULOS.pedidosNaLoja && (
+              <ItemDropdown href="/conta/pedidos" icone={<Package aria-hidden />}>
+                Pedidos
+              </ItemDropdown>
+            )}
             <ItemDropdown href="/conta/favoritos" icone={<Heart aria-hidden />}>
               Favoritos
             </ItemDropdown>

@@ -125,3 +125,13 @@ test("módulos desligados: Personalizado e Pronta entrega somem dos links, o res
   assert.deepEqual(semOcultos([{ href: "/kit-berco" }, { href: "/personalizado" }, { href: "/pronta-entrega" }]), [{ href: "/kit-berco" }]);
   assert.equal(VITRINE_INICIAL, "/kit-berco");
 });
+
+test("pedidos da loja desligados ocultam a lista e os detalhes sem ocultar a conta", () => {
+  assert.equal(MODULOS.pedidosNaLoja, false);
+  for (const href of ["/carrinho", "/checkout", "/conta/pedidos", "/conta/pedidos/", "/conta/pedidos/MK-123?origem=conta#detalhes"]) {
+    assert.equal(rotaOculta(href), true, href);
+  }
+  for (const href of ["/conta", "/conta/dados", "/conta/favoritos", "/ajuda/como-fazer-pedido"]) {
+    assert.equal(rotaOculta(href), false, href);
+  }
+});

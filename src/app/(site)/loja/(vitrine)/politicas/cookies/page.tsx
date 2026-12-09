@@ -57,7 +57,7 @@ const ARMAZENAMENTO: Linha[] = [
   { nome: "mk_compra", finalidade: "Preferências do pedido: entrega ou retirada e cupom.", duracao: "Até você apagar" },
   {
     nome: CHAVE_HISTORICO,
-    finalidade: "Pedidos enviados pelo WhatsApp neste aparelho, com a mensagem enviada, para rever e reenviar em Minha conta.",
+    finalidade: "Histórico de versões anteriores da loja, com as mensagens de pedidos enviadas por este aparelho.",
     duracao: "Até você apagar (guarda os 20 mais recentes)",
   },
   { nome: "mk_densidade e mk_densidade_listagem", finalidade: "Tamanho das fotos escolhido nas listagens.", duracao: "Até você apagar" },
@@ -108,10 +108,10 @@ export default function Cookies() {
         <h2 id="como-apagar">Como apagar</h2>
         <ul>
           <li>
-            Em <Link href="/conta">Minha conta</Link>, remova favoritos e apague o histórico de pedidos enviados.
+            Em <Link href="/conta/favoritos">Favoritos</Link>, remova as peças que você salvou.
           </li>
           <li>
-            Para apagar também os registros da sacola antiga, limpe os cookies e os dados do site ateliemilenakerbage.com.br nas configurações
+            Para apagar registros antigos da sacola e de pedidos, limpe os cookies e os dados do site ateliemilenakerbage.com.br nas configurações
             do navegador. Isso apaga os favoritos e o histórico local deste aparelho.
           </li>
         </ul>

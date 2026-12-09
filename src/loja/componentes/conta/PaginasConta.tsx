@@ -50,8 +50,7 @@ export function PaginaAcesso({ inicial }: { inicial: Modo }) {
           {inicial === "criar" ? "Criar conta" : "Entrar"}
         </h1>
         <p className={css({ mt: "3", mb: "8", maxW: "leitura", fontSize: "md", lineHeight: "relaxed", color: "textoSuave" })}>
-          Com a conta você faz pedidos pelo site e acompanha tudo em qualquer aparelho. O pedido continua sendo fechado com a vendedora,
-          pelo WhatsApp.
+          Use a conta para gerenciar seus dados e acessar seu cupom. Para fazer ou acompanhar um pedido, fale com a equipe pelo WhatsApp.
         </p>
         {conta.situacao === "indisponivel" ? (
           <p role="alert" className={alerta}>
