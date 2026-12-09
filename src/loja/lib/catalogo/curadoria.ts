@@ -86,6 +86,7 @@ export function sugestaoDoProduto(produto: Produto): ProdutoSugerido {
 }
 
 export function menuComFotos(menu: ItemMenu[], catalogo: CatalogoLoja): ItemMenu[] {
+  const destinoComProduto = (href: string) => catalogo.origem !== "banco" || produtosDoDestino(catalogo, href).length > 0;
   // Mantém imagens cadastradas pela equipe e completa apenas as mídias ainda vazias.
   const completar = <T extends { href: string; src?: string; alt?: string }>(item: T): T & { src?: string; alt?: string } => {
     if (item.src) return item;
@@ -94,9 +95,10 @@ export function menuComFotos(menu: ItemMenu[], catalogo: CatalogoLoja): ItemMenu
   };
   return menu.map(item => {
     const painel = item.painel;
-    const cards = painel.cards.map(completar);
+    const cards = painel.cards.filter(({ href }) => destinoComProduto(href)).map(completar);
     return { ...item, painel: painel.tipo === "cards" ? { ...painel, cards } : {
-      ...painel, cards, promo: painel.promo ? completar(painel.promo) : undefined,
+      ...painel, cards, destaques: painel.destaques.filter(({ href }) => destinoComProduto(href)),
+      promo: painel.promo ? completar(painel.promo) : undefined,
     } };
   });
 }

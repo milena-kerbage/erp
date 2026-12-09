@@ -62,10 +62,10 @@ test('menu enxuto restaura cards com fotos sem perder a imagem escolhida no ERP'
   const pronto=menuComFotos(menuDaVitrine(menu),c);
   assert.equal(pronto.length,5);
   const berco=pronto.find(i=>i.id==='kit-berco').painel.cards;
-  assert.deepEqual(berco.map(c=>c.rotulo),['Menina','Menino','Unissex','Complementares']);
-  assert.deepEqual(berco.slice(0,2).map(c=>c.src),['/campanha-da-equipe.webp','/fotos/kit-berco-azul-poa.webp']);
+  assert.deepEqual(berco.map(c=>c.rotulo),['Menina','Menino']);
+  assert.deepEqual(berco.map(c=>c.src),['/campanha-da-equipe.webp','/fotos/kit-berco-azul-poa.webp']);
   assert.equal(new Set(berco.map(c=>c.href)).size,berco.length);
-  assert.equal(pronto.find(i=>i.id==='kit-maternidade').painel.cards[0].href,'/kit-maternidade/kit-berco-maternidade');
+  assert.equal(pronto.find(i=>i.id==='kit-maternidade').painel.cards.length,0);
   assert.equal(temSubmenu(pronto.find(i=>i.id==='inspiracao')),false);
   assert.equal(temSubmenu(pronto.find(i=>i.id==='tecidos-e-cuidados')),false);
   assert.equal(menu[0].painel.cards[0].rotulo,'Para menina');
