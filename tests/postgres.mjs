@@ -27,7 +27,7 @@ process.env.ERP_WEBHOOK_ALLOWED_HOSTS = 'hooks.example.com';
 const storage = await import('../src/lib/database.ts');
 try {
   await engine.exec('CREATE ROLE anon; CREATE ROLE authenticated;');
-  for (const file of ['001_auth.sql', '002_whatsapp.sql', '003_meta_deletion.sql', '004_integration_settings.sql', '005_integration_manager.sql', '006_erp.sql', '007_workspace_access.sql', '008_loja_avaliacoes.sql', '009_loja_clientes.sql', '010_loja_gestao.sql', '011_performance.sql', '012_storage.sql', '014_image_compression.sql']) {
+  for (const file of ['001_auth.sql', '002_whatsapp.sql', '003_meta_deletion.sql', '004_integration_settings.sql', '005_integration_manager.sql', '006_erp.sql', '007_workspace_access.sql', '008_loja_avaliacoes.sql', '009_loja_clientes.sql', '010_loja_gestao.sql', '011_performance.sql', '012_storage.sql', '014_image_compression.sql', '017_whatsapp_conversas.sql', '018_whatsapp_atendimento.sql', '020_whatsapp_oportunidades.sql']) {
     await engine.exec(readFileSync(new URL(`../supabase/migrations/${file}`, import.meta.url), 'utf8'));
   }
   const privileges = await engine.query("SELECT has_schema_privilege('anon', 'erp_auth', 'USAGE') AS auth_access, has_schema_privilege('authenticated', 'erp_whatsapp', 'USAGE') AS whatsapp_access, has_schema_privilege('anon', 'erp_meta', 'USAGE') AS meta_access");

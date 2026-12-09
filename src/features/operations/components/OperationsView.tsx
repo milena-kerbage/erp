@@ -5,9 +5,11 @@ import { ArchiveIcon, ArrowClockwiseIcon, ArrowCounterClockwiseIcon, CalendarBla
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { TextField } from "@/components/ui/TextField";
+import { useWorkspace } from "@/features/settings/store";
 import { operationCatalog, dateLabel, money, quantity, type OperationRecord, type Resource } from "../catalog";
 import { ErpRequestError, erpRequest, requestError } from "../client";
 import { RecordEditor, type RelationOptions } from "./RecordEditor";
+import { AgendaCalendar, agendaDay } from "./AgendaCalendar";
 import { Actions, Card, Empty, Label, ListItem, NativeSelect, Notice, Page, PageHeader, Pill, Stack, StatCard, StatGrid, Table, TableCard, Toolbar } from "./ui";
 
 const emptyRelations: RelationOptions = { leads: [], pedidos: [], orcamentos: [], materiais: [] };
@@ -15,6 +17,7 @@ const currentDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/S
 const recordName = (record: OperationRecord) => String(record.title || record.name || record.id);
 export function OperationsView({ resource, section }: { resource: Resource; section?: "active" | "finished" | "income" | "expense" }) {
   const definition = operationCatalog[resource];
+  const { preferences } = useWorkspace();
   const [records, setRecords] = useState<OperationRecord[]>([]);
   const [relations, setRelations] = useState<RelationOptions>(emptyRelations);
   const [loading, setLoading] = useState(true);
@@ -30,6 +33,8 @@ export function OperationsView({ resource, section }: { resource: Resource; sect
   const [onlyLow, setOnlyLow] = useState(false);
   const [editing, setEditing] = useState<OperationRecord | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
+  const [initialValues, setInitialValues] = useState<Record<string, string | number | boolean>>();
+  const [agendaView, setAgendaView] = useState<"calendar" | "list">("calendar");
   const [archiving, setArchiving] = useState<OperationRecord | null>(null);
   const [pendingAction, setPendingAction] = useState(false);
   const [creatingOrder, setCreatingOrder] = useState<Record<string, string | number | boolean> | undefined>();
@@ -78,8 +83,9 @@ export function OperationsView({ resource, section }: { resource: Resource; sect
     if (status && record.status !== status && record.direction !== status) return false;
     if (onlyLow && Number(record.quantity) > Number(record.minQuantity)) return false;
     const rawDate = record[dateKey];
-    const date = typeof rawDate === "string" ? resource === "agenda" ? new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(rawDate)) : rawDate.slice(0, 10) : "";
-    if (from && (!date || date < from) || until && (!date || date > until)) return false;
+    const date = resource === "agenda" ? agendaDay(rawDate) : typeof rawDate === "string" ? rawDate.slice(0, 10) : "";
+    const end = resource === "agenda" ? agendaDay(record.endAt) || date : date;
+    if (from && (!end || end < from) || until && (!date || date > until)) return false;
     const searchable = [...Object.values(record).filter((value) => typeof value === "string"), ...definition.fields.filter((field) => field.relation).map((field) => relations[field.relation!].find((related) => related.id === record[field.key])?.label || "")].join(" ").toLocaleLowerCase("pt-BR");
     return searchable.includes(search.toLocaleLowerCase("pt-BR"));
   }).sort((left, right) => resource === "agenda" ? String(left.startAt).localeCompare(String(right.startAt)) : String(right.createdAt).localeCompare(String(left.createdAt))), [records, archiveFilter, section, status, onlyLow, dateKey, from, until, definition, relations, resource, search]);
@@ -106,6 +112,27 @@ export function OperationsView({ resource, section }: { resource: Resource; sect
     try { await erpRequest(`records/financeiro/${encodeURIComponent(record.id)}`, { method: "PATCH", body: { revision: record.revision, record: { status: "paid", paidAt: currentDay() } } }); setNotice("Baixa registrada com a data de hoje."); await reload(); }
     catch (caught) { setError(requestError(caught)); } finally { setPendingAction(false); }
   }
+  async function completeTask(record: OperationRecord) {
+    setPendingAction(true);
+    setError("");
+    try {
+      await erpRequest(`records/agenda/${encodeURIComponent(record.id)}`, {
+        method: "PATCH",
+        body: { revision: record.revision, record: { status: "completed" } },
+      });
+      setNotice("Tarefa concluída.");
+      await reload();
+    } catch (caught) {
+      setError(requestError(caught));
+    } finally {
+      setPendingAction(false);
+    }
+  }
+  function openEditor(record: OperationRecord | null = null, initial?: Record<string, string | number | boolean>) {
+    setEditing(record);
+    setInitialValues(initial);
+    setEditorOpen(true);
+  }
   async function loadMore() {
     setLoading(true);
     try {
@@ -115,16 +142,25 @@ export function OperationsView({ resource, section }: { resource: Resource; sect
   }
   function rowActions(record: OperationRecord) {
     return <Actions>{record.archivedAt ? <Button size="sm" variant="secondary" icon={ArrowCounterClockwiseIcon} disabled={pendingAction} onClick={() => void archive(record, true)}>Restaurar</Button> : <>
-      {resource !== "movimentacoes" && <Button size="sm" variant="ghost" icon={PencilSimpleIcon} onClick={() => { setEditing(record); setEditorOpen(true); }}>Editar</Button>}
+      {resource === "agenda" && record.kind === "task" && !["completed", "cancelled"].includes(String(record.status)) && <Button size="sm" variant="secondary" icon={CheckIcon} disabled={pendingAction} onClick={() => void completeTask(record)}>Concluir tarefa</Button>}
+      {resource !== "movimentacoes" && <Button size="sm" variant="ghost" icon={PencilSimpleIcon} onClick={() => openEditor(record)}>Editar</Button>}
       {resource === "orcamentos" && record.status === "accepted" && <Button size="sm" variant="secondary" icon={ClipboardTextIcon} onClick={() => setCreatingOrder({ title: String(record.title), leadId: String(record.leadId), orcamentoId: record.id, total: Number(record.total), dueDate: String(record.validUntil || currentDay()), status: "confirmed" })}>Criar pedido</Button>}
       {resource === "financeiro" && record.status === "pending" && <Button size="sm" variant="secondary" icon={CheckIcon} disabled={pendingAction} onClick={() => void settle(record)}>Registrar baixa</Button>}
       <Button size="sm" variant="ghost" icon={ArchiveIcon} disabled={pendingAction} onClick={() => { setError(""); setArchiving(record); }}>Arquivar</Button>
     </>}</Actions>;
   }
   const financeRecords = visible.filter((record) => !record.archivedAt && record.status !== "cancelled");
+  function describeAgenda(record: OperationRecord) {
+    return [
+      cell(record, { key: "status", label: "Situação" }),
+      record.leadId ? cell(record, { key: "leadId", label: "Cliente", format: "relation" }) : "",
+      record.owner ? `Responsável ${record.owner}` : "",
+      record.location,
+    ].filter(Boolean).join(" · ");
+  }
   const title = section === "active" ? "Pedidos em andamento" : section === "finished" ? "Pedidos finalizados" : section === "income" ? "Contas a receber" : section === "expense" ? "Contas a pagar" : definition.title;
   return <Page>
-    <PageHeader title={title} description={definition.description} actions={<Actions><Button variant="secondary" icon={ArrowClockwiseIcon} loading={loading} onClick={() => void reload()}>Atualizar</Button><Button icon={PlusIcon} disabled={loading || accessDenied} onClick={() => { setEditing(null); setEditorOpen(true); }}>{["producao", "movimentacoes"].includes(resource) ? "Nova" : "Novo"} {definition.singular}</Button></Actions>} />
+    <PageHeader title={title} description={definition.description} actions={<Actions><Button variant="secondary" icon={ArrowClockwiseIcon} loading={loading} onClick={() => void reload()}>Atualizar</Button>{resource === "agenda" && <Button variant="secondary" icon={PlusIcon} disabled={loading || accessDenied} onClick={() => openEditor(null, { kind: "task" })}>Nova tarefa</Button>}<Button icon={PlusIcon} disabled={loading || accessDenied} onClick={() => openEditor()}>{["producao", "movimentacoes"].includes(resource) ? "Nova" : "Novo"} {definition.singular}</Button></Actions>} />
     {error && <Notice role="alert">{error} <Button variant="ghost" size="sm" onClick={() => void reload()}>Tentar novamente</Button></Notice>}
     {notice && <Notice role="status">{notice}</Notice>}
     {resource === "financeiro" && <StatGrid><StatCard label="Pendente no filtro" value={money(financeRecords.filter((record) => record.status === "pending").reduce((sum, record) => sum + Number(record.amount || 0), 0))} note="Valores dos registros exibidos" icon={ClipboardTextIcon} /><StatCard label="Liquidado no filtro" value={money(financeRecords.filter((record) => record.status === "paid").reduce((sum, record) => sum + Number(record.amount || 0), 0))} note="Baixas registradas pelo ateliê" icon={CheckIcon} /><StatCard label="Vencido no filtro" value={money(financeRecords.filter((record) => record.status === "pending" && String(record.dueDate) < currentDay()).reduce((sum, record) => sum + Number(record.amount || 0), 0))} note="Pendente com vencimento anterior a hoje" icon={CalendarBlankIcon} /></StatGrid>}
@@ -132,10 +168,27 @@ export function OperationsView({ resource, section }: { resource: Resource; sect
     {["agenda", "orcamentos", "pedidos", "producao", "movimentacoes", "financeiro"].includes(resource) && <Toolbar><TextField label={`${resource === "agenda" ? "Início" : resource === "orcamentos" ? "Validade" : resource === "movimentacoes" ? "Movimentação" : "Prazo / vencimento"}: de`} type="date" value={from} onChange={(event) => setFrom(event.target.value)} /><TextField label="Até" type="date" value={until} min={from || undefined} onChange={(event) => setUntil(event.target.value)} /><Button variant="ghost" onClick={() => { setFrom(""); setUntil(""); setSearch(""); setStatus(""); }}>Limpar filtros</Button></Toolbar>}
     {resource === "materiais" && <Actions><label><input type="checkbox" checked={onlyLow} onChange={(event) => setOnlyLow(event.target.checked)} /> Apenas materiais no mínimo ou abaixo</label><Button href="/estoque/movimentacoes" variant="secondary">Registrar entrada ou saída</Button></Actions>}
     <small>{visible.length} registro(s) exibido(s) · {records.length} carregado(s){totalAvailable > records.length ? ` de ${totalAvailable}` : ""}. Alterações persistidas no servidor.</small></Card>
-    {loading && !records.length ? <Empty role="status">Carregando registros…</Empty> : !visible.length ? <Card><Empty><strong>{error ? "A lista não pôde ser carregada." : "Nenhum registro encontrado."}</strong><span>{search || status || from || until || onlyLow ? "Ajuste os filtros para procurar outros registros." : `Use Novo ${definition.singular} para cadastrar o primeiro.`}</span></Empty></Card> : resource === "agenda" ? <TableCard>{visible.map((record) => <ListItem key={record.id}><div><h3>{recordName(record)} {record.archivedAt && <Pill $tone="neutral">Arquivado</Pill>}</h3><p>{dateLabel(record.startAt, true)} → {dateLabel(record.endAt, true)} · {cell(record, { key: "leadId", label: "Cliente", format: "relation" })}</p><p>{String(record.location || "Local não informado")} · {cell(record, { key: "status", label: "Situação" })}</p></div>{rowActions(record)}</ListItem>)}</TableCard> : <TableCard><Table><thead><tr>{definition.columns.map((column) => <th key={column.key}>{column.label}</th>)}<th>Estado</th><th>Ações</th></tr></thead><tbody>{visible.map((record) => <tr key={record.id}>{definition.columns.map((column) => <td key={column.key} style={column.key === "notes" ? { whiteSpace: "normal", maxWidth: "20rem", minWidth: "12rem" } : undefined}>{cell(record, column)}</td>)}<td>{record.archivedAt ? <Pill $tone="neutral">Arquivado</Pill> : resource === "materiais" && Number(record.quantity) <= Number(record.minQuantity) ? <Pill $tone="peach">Repor estoque</Pill> : <Pill $tone="green">Ativo</Pill>}</td><td>{rowActions(record)}</td></tr>)}</tbody></Table></TableCard>}
+    {resource === "agenda" && <Actions role="group" aria-label="Exibição da agenda">
+      <Button size="sm" variant={agendaView === "calendar" ? "secondary" : "ghost"} aria-pressed={agendaView === "calendar"} onClick={() => setAgendaView("calendar")}>Calendário</Button>
+      <Button size="sm" variant={agendaView === "list" ? "secondary" : "ghost"} aria-pressed={agendaView === "list"} onClick={() => setAgendaView("list")}>Lista</Button>
+    </Actions>}
+    {loading && !records.length ? <Empty role="status">Carregando registros…</Empty> : resource === "agenda" && agendaView === "calendar" ? <AgendaCalendar
+      records={visible}
+      weekStartsMonday={preferences.weekStart === "monday"}
+      canCreate={!loading && !accessDenied}
+      onCreateTask={(day) => openEditor(null, { kind: "task", startAt: `${day}T09:00` })}
+      describe={describeAgenda}
+      actions={rowActions}
+    /> : !visible.length ? <Card><Empty><strong>{error ? "A lista não pôde ser carregada." : "Nenhum registro encontrado."}</strong><span>{search || status || from || until || onlyLow ? "Ajuste os filtros para procurar outros registros." : `Use Novo ${definition.singular} para cadastrar o primeiro.`}</span></Empty></Card> : resource === "agenda" ? <TableCard>{visible.map(record => <ListItem key={record.id}>
+      <div>
+        <h3>{recordName(record)} {record.kind === "task" && <Pill $tone="lavender">Tarefa</Pill>} {record.archivedAt && <Pill $tone="neutral">Arquivado</Pill>}</h3>
+        <p>{dateLabel(record.startAt, true)}{record.endAt ? ` até ${dateLabel(record.endAt, true)}` : ""} · {describeAgenda(record)}</p>
+      </div>
+      {rowActions(record)}
+    </ListItem>)}</TableCard> : <TableCard><Table><thead><tr>{definition.columns.map((column) => <th key={column.key}>{column.label}</th>)}<th>Estado</th><th>Ações</th></tr></thead><tbody>{visible.map((record) => <tr key={record.id}>{definition.columns.map((column) => <td key={column.key} style={column.key === "notes" ? { whiteSpace: "normal", maxWidth: "20rem", minWidth: "12rem" } : undefined}>{cell(record, column)}</td>)}<td>{record.archivedAt ? <Pill $tone="neutral">Arquivado</Pill> : resource === "materiais" && Number(record.quantity) <= Number(record.minQuantity) ? <Pill $tone="peach">Repor estoque</Pill> : <Pill $tone="green">Ativo</Pill>}</td><td>{rowActions(record)}</td></tr>)}</tbody></Table></TableCard>}
     {hasMore && <Button variant="secondary" loading={loading} onClick={() => void loadMore()}>Carregar mais registros</Button>}
     {definition.hint && <Notice>{definition.hint}</Notice>}
-    <RecordEditor resource={resource} record={editing} open={editorOpen} onClose={() => setEditorOpen(false)} onSaved={async () => { setNotice("Registro salvo."); await reload(); }} relations={relations} defaultType={section === "income" || section === "expense" ? section : undefined} dependencyError={dependencyError} />
+    <RecordEditor resource={resource} record={editing} open={editorOpen} initialValues={initialValues} onClose={() => setEditorOpen(false)} onSaved={async () => { setNotice("Registro salvo."); await reload(); }} relations={relations} defaultType={section === "income" || section === "expense" ? section : undefined} dependencyError={dependencyError} />
     <RecordEditor resource="pedidos" record={null} open={Boolean(creatingOrder)} initialValues={creatingOrder} onClose={() => setCreatingOrder(undefined)} onSaved={async () => { setNotice("Pedido criado. Acompanhe em Pedidos."); await reload(); }} relations={relations} dependencyError={dependencyError} />
     <Dialog open={Boolean(archiving)} onClose={() => { if (!pendingAction) setArchiving(null); }} title={`Arquivar ${definition.singular}`} description={`Registro: ${archiving ? recordName(archiving) : ""}. O registro sai das listas ativas e permanece disponível no filtro Arquivados.`} footer={<Actions><Button variant="ghost" disabled={pendingAction} onClick={() => setArchiving(null)}>Cancelar</Button><Button variant="danger" loading={pendingAction} onClick={() => { if (archiving) void archive(archiving); }}>Confirmar arquivamento</Button></Actions>}><Stack>{resource === "movimentacoes" && <Notice>Arquivar uma movimentação reverte seu efeito no estoque. O servidor impede um saldo negativo e preserva o histórico.</Notice>}{error && <Notice role="alert">{error}</Notice>}</Stack></Dialog>
   </Page>;

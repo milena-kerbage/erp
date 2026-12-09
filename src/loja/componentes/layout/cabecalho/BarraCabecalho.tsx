@@ -12,7 +12,7 @@ import { PainelMegaMenu } from "./MegaMenu";
 import { MenuCelular } from "./MenuCelular";
 import type { ItemMenu } from "./menu";
 import type { LinkUtilitario } from "./navegacao";
-import { SacolaCabecalho } from "./SacolaCabecalho";
+import { temSubmenu } from "./menuVitrine";
 import type { ProdutoSugerido } from "@/loja/lib/catalogo/sugestoes";
 
 // Cabeçalho da loja.
@@ -96,6 +96,10 @@ export function BarraCabecalho({
   }, [aberto]);
 
   const itemAberto = menu.find((item) => item.id === aberto) ?? null;
+  const atribuirExpansor = (id: string) => (elemento: HTMLButtonElement | null) => {
+    if (elemento) expandir.current.set(id, elemento);
+    else expandir.current.delete(id);
+  };
 
   return (
     <header data-menu-aberto={aberto ? "" : undefined} data-escondido={escondido || undefined} className={cabecalho}>
@@ -125,12 +129,14 @@ export function BarraCabecalho({
             <ul className={css({ display: "flex", justifyContent: "center", alignItems: "center" })}>
               {menu.map((item) => {
                 const ativo = aberto === item.id;
+                const expandivel = temSubmenu(item);
                 const rotulo = <span className={cx(rotuloItem, item.destaque && brilho)}>{item.rotulo}</span>;
                 return (
-                  <li key={item.id} className={css({ display: "flex", alignItems: "center" })} onMouseEnter={() => abrir(item.id)}>
+                  <li key={item.id} className={css({ display: "flex", alignItems: "center" })} onMouseEnter={() => expandivel ? abrir(item.id) : fechar()}>
                     {item.soBotao ? (
                       <button
                         type="button"
+                        ref={atribuirExpansor(item.id)}
                         aria-expanded={ativo}
                         aria-controls={`painel-${item.id}`}
                         data-ativo={ativo || undefined}
@@ -144,12 +150,9 @@ export function BarraCabecalho({
                         {rotulo}
                       </Link>
                     )}
-                    <button
+                    {expandivel && !item.soBotao && <button
                       type="button"
-                      ref={(elemento) => {
-                        if (elemento) expandir.current.set(item.id, elemento);
-                        else expandir.current.delete(item.id);
-                      }}
+                      ref={atribuirExpansor(item.id)}
                       aria-expanded={ativo}
                       aria-controls={`painel-${item.id}`}
                       aria-label={`${ativo ? "Fechar" : "Abrir"} ${item.rotulo}`}
@@ -157,7 +160,7 @@ export function BarraCabecalho({
                       className={botaoExpandir}
                     >
                       <CaretDown size={12} aria-hidden />
-                    </button>
+                    </button>}
                   </li>
                 );
               })}
@@ -168,7 +171,6 @@ export function BarraCabecalho({
             <GavetaBusca termos={termos} destaques={destaques} />
             {/* Conta: a inicial do nome e o menu curto quando logada (MenuConta). */}
             <MenuConta />
-            <SacolaCabecalho />
             <MenuCelular itens={menu} links={linksGaveta} />
           </div>
 

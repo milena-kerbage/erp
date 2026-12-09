@@ -40,7 +40,6 @@ export default async function PaginaInicial() {
       <div className={margens}><ChamadaVaral /></div>
       {/* 3 e 4 */}
       {home.novidades.abas.length > 0 && <GradeAbas grade={home.novidades} />}
-      {home.porCor.abas.length > 0 && <GradeAbas grade={home.porCor} />}
       {/* 5 */}
       {MODULOS.personalizado && <FeatureTelaCheia feature={home.projetos} />}
       {/* 6 */}

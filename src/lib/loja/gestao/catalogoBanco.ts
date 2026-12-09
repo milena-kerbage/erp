@@ -8,6 +8,7 @@ import { fotoPrincipal, type ImagemProduto, imagensDe, type TipoImagem } from '.
 import { type CatalogoLoja, type CategoriaCatalogo, type ColecaoCatalogo, semelhantesAutomaticos } from '../../../loja/lib/catalogo/fonte.ts';
 import { cuponsDeCampanha } from './cupons.ts';
 import { booleano, gestaoDb, json, type Linha, texto } from './esquema.ts';
+import { VERSAO_TRATAMENTO_FOTO } from './tratamentoFoto.ts';
 
 // Catálogo da loja lido do cadastro do ERP (migração 010) e convertido para as MESMAS estruturas do
 // catálogo de exemplo (Produto, ItemMenu, Cupom…), para a loja não mudar de cara. Devolve null quando o
@@ -18,7 +19,31 @@ const decimal = (centavos: number) => `${Math.floor(centavos / 100)}.${String(ce
 const caminhoUrl = (chave: string) => `/${chave}`;
 
 /** URL pública da foto do produto (rota da loja com cache longo; `v` muda quando a foto muda). */
-export const urlImagemProduto = (id: string, hash: string, tamanho: 'grande' | 'mini' = 'grande') => `/api/catalogo/imagem/${id}?v=${hash.slice(0, 12)}${tamanho === 'mini' ? '&tamanho=mini' : ''}`;
+export const urlImagemProduto = (id: string, hash: string, tamanho: 'grande' | 'mini' = 'grande') => `/api/catalogo/imagem/${id}?v=${hash.slice(0, 12)}-r${VERSAO_TRATAMENTO_FOTO}${tamanho === 'mini' ? '&tamanho=mini' : ''}`;
+
+function prioridadeDaSegundaFoto(linha: Linha): number {
+  const alt = texto(linha.alt).toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+  if (/\b(detalhes?|de perto|aproximacao|close|vista lateral|em uso|no ambiente)\b/.test(alt)) return 0;
+  if (linha.tipo === 'aplicacao') return 1;
+  if (linha.tipo === 'detalhe') return 2;
+  return 3;
+}
+
+function selecionarFotosDaVitrine(linhas: Linha[]): ImagemProduto[] {
+  const [capa, ...outras] = linhas;
+  if (!capa) return [];
+
+  const paraVitrine = (linha: Linha, tipo: TipoImagem): ImagemProduto => ({
+    src: urlImagemProduto(texto(linha.id), texto(linha.hash)), alt: texto(linha.alt), tipo,
+  });
+  // A primeira posição é a capa escolhida no ERP. Entre os demais arquivos, prefira um ângulo
+  // complementar e preserve a ordem cadastrada em caso de empate.
+  const segunda = outras.filter((linha) => linha.hash !== capa.hash)
+    .sort((a, b) => prioridadeDaSegundaFoto(a) - prioridadeDaSegundaFoto(b))[0];
+  const fotos = [paraVitrine(capa, 'principal')];
+  if (segunda) fotos.push(paraVitrine(segunda, segunda.tipo === 'aplicacao' ? 'aplicacao' : 'detalhe'));
+  return fotos;
+}
 
 type CategoriaLinha = { id: string; paiId: string | null; caminho: string; nome: string; ordem: number; ativa: boolean; descricao: string; imagem: string; seoTitulo: string; seoDescricao: string };
 
@@ -78,7 +103,7 @@ async function lerCatalogo(): Promise<CatalogoLoja | null> {
     await database.prepare('SELECT * FROM loja_categorias').all(),
     await database.prepare('SELECT produto_id, categoria_id FROM loja_produto_categorias').all(),
     await database.prepare('SELECT produto_id, relacionado_id, tipo, ordem FROM loja_produto_relacionados ORDER BY ordem').all(),
-    await database.prepare('SELECT id, produto_id, posicao, alt, cor, tipo, hash FROM loja_produto_imagens ORDER BY posicao').all(),
+    await database.prepare('SELECT id, produto_id, alt, tipo, hash FROM loja_produto_imagens ORDER BY produto_id, posicao').all(),
     await database.prepare('SELECT g.*, pg.produto_id, pg.ordem AS ordem_produto FROM loja_produto_grupos pg JOIN loja_grupos_opcoes g ON g.id = pg.grupo_id ORDER BY pg.ordem, g.nome').all(),
     await database.prepare('SELECT * FROM loja_opcoes ORDER BY ordem, rotulo').all(),
     await database.prepare('SELECT * FROM loja_colecoes WHERE ativa = 1 ORDER BY ordem, nome').all(),
@@ -111,7 +136,7 @@ async function lerCatalogo(): Promise<CatalogoLoja | null> {
   };
   const extras = agrupar(extrasLinhas, 'produto_id', (linha) => porId.get(texto(linha.categoria_id)));
   const relacionados = agrupar(relacionadosLinhas.filter((linha) => ativos.has(texto(linha.relacionado_id))), 'produto_id', (linha) => ({ tipo: texto(linha.tipo), slug: slugDe(texto(linha.relacionado_id)) }));
-  const imagens = agrupar(imagensLinhas, 'produto_id', (linha): ImagemProduto => ({ src: urlImagemProduto(texto(linha.id), texto(linha.hash)), alt: texto(linha.alt), tipo: texto(linha.tipo) as TipoImagem }));
+  const imagens = agrupar(imagensLinhas, 'produto_id', (linha) => linha);
   const opcoes = agrupar(opcoesLinhas, 'grupo_id', (linha) => ({ rotulo: texto(linha.rotulo), disponivel: booleano(linha.disponivel), acrescimo: Number(linha.acrescimo_centavos) }));
   const grupos = agrupar(gruposLinhas, 'produto_id', (linha) => ({ id: texto(linha.id), nome: texto(linha.nome), tipo: texto(linha.tipo) }));
 
@@ -129,7 +154,8 @@ async function lerCatalogo(): Promise<CatalogoLoja | null> {
     const bordado = ligados.find((grupo) => grupo.tipo === 'personalizacao');
     const acrescimoBordado = bordado ? (opcoes.get(bordado.id)?.[0]?.acrescimo ?? 0) : 0;
     const pecas = json<string[]>(linha.pecas_json, []);
-    const fotos = imagens.get(id) ?? imagensDe(slug);
+    const fotosCadastradas = imagens.get(id);
+    const fotos = fotosCadastradas ? selecionarFotosDaVitrine(fotosCadastradas) : imagensDe(slug);
     const precoDe = linha.preco_de_centavos === null || linha.preco_de_centavos === undefined ? undefined : decimal(Number(linha.preco_de_centavos));
     const extrasDoProduto = (extras.get(id) ?? []).filter((extra): extra is CategoriaLinha => Boolean(extra && ativa(extra))).map((extra) => caminhoUrl(extra.caminho));
     const ligacoes = relacionados.get(id) ?? [];
@@ -149,7 +175,7 @@ async function lerCatalogo(): Promise<CatalogoLoja | null> {
       ...(pecas.length ? { pecas } : {}),
       ...(texto(linha.personalizacao) ? { personalizacao: texto(linha.personalizacao) } : {}),
       ...(escolha ? { variacao: { titulo: escolha.nome, opcoes: (opcoes.get(escolha.id) ?? []).map(({ rotulo, disponivel, acrescimo }) => ({ rotulo, disponivel, ...(acrescimo > 0 ? { acrescimoCentavos: acrescimo } : {}) })) } } : {}),
-      descricao: json<string[]>(linha.descricao_json, []),
+      descricao: descricaoDoCatalogo(linha),
       ficha: json<Produto['ficha']>(linha.ficha_json, []),
       documentos: [],
       avaliacoes: null,
@@ -204,4 +230,10 @@ async function lerCatalogo(): Promise<CatalogoLoja | null> {
     cupons: cupons ?? CUPONS,
     menu: menuLinhas.length ? menuDe(menuLinhas) : null,
   };
+}
+
+function descricaoDoCatalogo(linha: Linha) {
+  const paragrafos = json<string[]>(linha.descricao_json, []).filter(paragrafo => paragrafo.trim());
+  const resumo = texto(linha.resumo).trim();
+  return paragrafos.length || !resumo ? paragrafos : [resumo];
 }

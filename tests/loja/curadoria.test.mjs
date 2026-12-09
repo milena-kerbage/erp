@@ -44,7 +44,7 @@ test('arquivar uma peça ou trocar a capa atualiza a seleção sem referências 
 
 test('home e edição usam produtos existentes e os cards levam a uma seleção com resultado',()=>{
   const c=catalogo(),home=homeComFotos(c),edicao=edicaoComFotos(c);
-  for(const grade of [home.novidades,home.porCor,home.quarto,home.enxoval])for(const aba of grade.abas)for(const card of aba.cards){
+  for(const grade of [home.novidades,home.quarto,home.enxoval])for(const aba of grade.abas)for(const card of aba.cards){
     assert(card.midia.src,card.rotulo);
     assert(produtosDoDestino(c,card.href).length>0,card.href);
   }

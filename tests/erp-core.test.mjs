@@ -130,6 +130,23 @@ test('agenda valida horários, financeiro exige liquidação coerente e relatór
  assert.throws(()=>reportPeriodFromURL(new URL('https://example.test/api/erp/reports?from=2026-10-01')),error=>error.code==='INVALID_REPORT_PERIOD');
  assert.throws(()=>reportPeriodFromURL(new URL('https://example.test/api/erp/reports?from=2026-11-01&until=2026-10-01')),error=>error.code==='INVALID_REPORT_PERIOD');
 });
+test('agenda mantém compromissos anteriores e registra tarefa com prazo, responsável e conclusão', async () => {
+ const contact = await lead();
+ const existing = {title:'Prova',startAt:'2026-12-08T10:00:00-03:00',endAt:'2026-12-08T11:00:00-03:00'};
+ const appointment = (await createRecord('agenda', { record: existing }, actor)).record;
+ assert.equal(appointment.kind, 'appointment');
+ await rejects(()=>createRecord('agenda',{record:{title:'Sem término',startAt:existing.startAt}},actor),'INVALID_DATE_RANGE');
+ const task = (await createRecord('agenda', {
+   record: {kind:'task',title:'Conferir medidas',leadId:contact.id,startAt:existing.startAt,owner:'Gestora'},
+ }, actor)).record;
+ assert.equal(task.kind, 'task');
+ assert.equal(task.endAt, '');
+ assert.equal(task.startAt, '2026-12-08T13:00:00.000Z');
+ const done = (await updateRecord('agenda',task.id,{revision:task.revision,record:{status:'completed'}},actor)).record;
+ assert.equal(done.status, 'completed');
+ assert.equal(done.owner, 'Gestora');
+ assert.equal(done.leadId, contact.id);
+});
 test('arquivamento é reversível e versões inválidas/campos extras são rejeitados',async()=>{
  const product=(await createRecord('catalogo',{record:{name:'Vestido longo',price:1200}},actor)).record;
  await archiveRecord('catalogo',product.id,1,actor);assert.equal((await listRecords('catalogo')).records.length,0);assert.equal((await listRecords('catalogo',true)).records[0].archivedAt.length,24);

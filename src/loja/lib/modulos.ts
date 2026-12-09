@@ -11,6 +11,7 @@ export const MODULOS = {
   personalizado: false,
   prontaEntrega: false,
   propagandasNaListagem: false,
+  pedidosNaLoja: false,
 } as const;
 
 const caminhoDe = (href: string) => href.split(/[?#]/)[0];
@@ -19,6 +20,7 @@ const caminhoDe = (href: string) => href.split(/[?#]/)[0];
 export function rotaOculta(href: string | undefined | null): boolean {
   if (!href || !href.startsWith("/")) return false;
   const caminho = caminhoDe(href);
+  if (!MODULOS.pedidosNaLoja && ["/carrinho", "/checkout"].some((rota) => caminho === rota || caminho.startsWith(`${rota}/`))) return true;
   if (!MODULOS.personalizado && (caminho === "/personalizado" || caminho.startsWith("/personalizado/"))) return true;
   if (!MODULOS.prontaEntrega && (caminho === "/pronta-entrega" || caminho.startsWith("/pronta-entrega/") || /[?&]entrega=pronta-entrega(&|$)/.test(href))) return true;
   return false;

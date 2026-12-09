@@ -7,6 +7,7 @@
 
 import { CATEGORIAS_LEGADAS, NAVEGACAO } from "@/loja/componentes/layout/cabecalho/navegacao";
 import { REGRAS_SEO } from "@/loja/lib/seo/config";
+import { rotuloPara } from "./personalizacao";
 
 export type Elo = { rotulo: string; href: string };
 export type Categoria = { chave: string; rotulo: string; trilha: Elo[]; filhos: Elo[]; facetas: Elo[] };
@@ -61,7 +62,8 @@ export function criarArvoreCategorias(categorias: CategoriaBase[], linksFaceta: 
     const faceta = ehFaceta(chave);
     if (!faceta) continue;
     const lista = facetasPorCategoria.get(faceta.mae) ?? [];
-    if (!lista.some((elo) => elo.href === link.href)) lista.push({ rotulo: link.rotulo, href: link.href });
+    const rotulo = rotuloPara(chave.split("/").at(-1) ?? "") ?? link.rotulo;
+    if (!lista.some((elo) => elo.href === link.href)) lista.push({ rotulo, href: link.href });
     facetasPorCategoria.set(faceta.mae, lista);
   }
 
@@ -96,7 +98,14 @@ export function criarArvoreCategorias(categorias: CategoriaBase[], linksFaceta: 
     lista: [...rotulos].map(([chave, rotulo]) => ({ chave, rotulo })),
     buscarCategoria: (chave) => mapa.get(chave) ?? null,
     // Rótulo do link de faceta no menu ("Para menina"), para o título da página.
-    rotuloFaceta: (chave, caminhoCompleto) => facetasPorCategoria.get(chave)?.find((elo) => elo.href === caminhoCompleto)?.rotulo ?? null,
+    rotuloFaceta: (chave, caminhoCompleto) => {
+      const valor = caminhoCompleto.split("/").at(-1) ?? "";
+      const regra = REGRAS_SEO.categorias[chave];
+      if (regra?.facetasIndexaveis.some((faceta) => faceta.chave === "para" && faceta.valores.includes(valor))) {
+        return rotuloPara(valor) ?? facetasPorCategoria.get(chave)?.find((elo) => elo.href === caminhoCompleto)?.rotulo ?? null;
+      }
+      return facetasPorCategoria.get(chave)?.find((elo) => elo.href === caminhoCompleto)?.rotulo ?? null;
+    },
     // Irmãs: para a página de uma folha (sem filhos) mostrar caminhos ao lado, como as fotos da Lululemon.
     irmas,
     // Todos os caminhos que viram página estática no build (categorias + facetas do menu).

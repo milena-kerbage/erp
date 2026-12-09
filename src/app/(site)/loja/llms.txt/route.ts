@@ -13,6 +13,7 @@ export const dynamic = "force-dynamic";
 const ROTULOS: Record<string, string> = {
   "/sobre": "Sobre o ateliê",
   "/indique": "Indique o ateliê",
+  "/inspiracao-de-quartos": "Inspiração de quartos",
   "/ajuda": "Central de ajuda",
   "/ajuda/como-fazer-pedido": "Como fazer o pedido",
   "/ajuda/entregas": "Entregas e retirada",
@@ -41,7 +42,7 @@ export async function GET() {
     `- Pedido e atendimento: WhatsApp ${EMPRESA.whatsapp.exibicao} (${EMPRESA.horarioAtendimento}). Não há pagamento no site.`,
     "- Valores do site são iniciais (\"a partir de\"); o valor final, o frete e o prazo são confirmados na conversa.",
     `- Retirada no ateliê em ${EMPRESA.cidade} ou envio para todo o Brasil.`,
-    `- Empresa: ${EMPRESA.razaoSocial}, CNPJ ${EMPRESA.cnpj}. ${EMPRESA.endereco}.`,
+    `- Empresa: ${EMPRESA.razaoSocial}, CNPJ ${EMPRESA.cnpj}. Sede em ${EMPRESA.cidade}/${EMPRESA.uf}.`,
     "",
     "## Categorias",
     "",

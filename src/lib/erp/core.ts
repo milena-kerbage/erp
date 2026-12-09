@@ -273,6 +273,40 @@ function validateDetails(input: Json, current: LeadDetails): LeadDetails {
   return result;
 }
 async function validateLeadStage(fields: Pick<Lead,'funnelId'|'stage'>) { const funnel = await requireFunnel(fields.funnelId); if (!funnel.stages.some(stage => stage.id === fields.stage)) throw new ERPError(400,'A etapa não pertence ao funil selecionado.','INVALID_STAGE'); }
+export async function activeLeadByPhones(phones: string[]): Promise<{ id: string; name: string } | null> {
+  if (!phones.length) return null;
+  await initializeERP();
+  const db = erpDB(), postgres = db.backend === 'postgres';
+  const phone = postgres ? "data_json::jsonb ->> 'phone'" : "json_extract(data_json, '$.phone')";
+  const name = postgres ? "data_json::jsonb ->> 'name'" : "json_extract(data_json, '$.name')";
+  const row = await db.prepare(`SELECT id, ${name} AS name FROM leads WHERE archived_at IS NULL AND ${phone} IN (${phones.map(() => '?').join(', ')}) ORDER BY updated DESC, id DESC LIMIT 1`).get(...phones);
+  return row ? { id: String(row.id), name: String(row.name ?? '') } : null;
+}
+export async function ensureSalesLead(input: { phones: string[]; name: string; phone: string; tags: string[]; source: string }, actor: ERPActor) {
+  return mutate(async () => {
+    const existing = await activeLeadByPhones(input.phones);
+    if (existing) return existing.id;
+    const row = await erpDB().prepare("SELECT * FROM funnels ORDER BY CASE WHEN id = 'vendas' THEN 0 ELSE 1 END, position, id LIMIT 1").get();
+    if (!row) throw new ERPError(409, 'Crie um funil para receber oportunidades.', 'FUNNEL_REQUIRED');
+    const funnel = funnelDTO(row);
+    const { lead } = await createLead({
+      lead: { name: input.name, phone: input.phone, tags: input.tags, funnelId: funnel.id, stage: funnel.stages[0]?.id },
+      details: { source: input.source },
+    }, actor);
+    return lead.id;
+  });
+}
+export async function registerInboundLeadContact(id: string, at: number) {
+  const contactAt = iso(at);
+  return mutate(async () => {
+    const current = await requireLead(id);
+    const details = decode<LeadDetails>(current.details_json);
+    if (details.lastContactAt && Date.parse(details.lastContactAt) >= at) return;
+    details.lastContactAt = contactAt;
+    await erpDB().prepare('UPDATE leads SET details_json = ?, revision = revision + 1, updated = ? WHERE id = ?')
+      .run(JSON.stringify(details), Date.now(), id);
+  });
+}
 export async function createLead(inputValue: unknown, actor: ERPActor) {
   const input = jsonObject(inputValue); whitelist(input,['lead','details']); const fields = validateLead(jsonObject(input.lead));
   const baseDetails: LeadDetails = {owner:{name:actor.name,seed:actor.id},source:'Cadastro manual',links:[],attachments:[],history:[]};
@@ -385,7 +419,10 @@ function validateRecord(resource: ERPResource, input: Json, existing?: Json): Js
     else if (field.type==='select') { if (!field.choices!.some(choice=>choice.value===value)) throw new ERPError(400,`${field.label}: opção inválida.`,'INVALID_STATUS'); result[field.key]=value; }
     else result[field.key]=text(value,field.label,field.type==='textarea' ? 10_000 : 300,field.required);
   }
-  if (resource==='agenda' && Date.parse(String(result.endAt))<=Date.parse(String(result.startAt))) throw new ERPError(400,'O término deve ocorrer após o início.','INVALID_DATE_RANGE');
+  if (resource === 'agenda') {
+    if (result.kind === 'appointment' && !result.endAt) throw new ERPError(400, 'Informe o término do compromisso.', 'INVALID_DATE_RANGE');
+    if (result.endAt && Date.parse(String(result.endAt)) <= Date.parse(String(result.startAt))) throw new ERPError(400, 'O término deve ocorrer após o início.', 'INVALID_DATE_RANGE');
+  }
   if (resource==='materiais') result.quantity=existing?.quantity ?? 0;
   if (resource==='orcamentos') {
     const items=quoteItems(current.items),discount=number(current.discount ?? 0,'Desconto');

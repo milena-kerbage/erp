@@ -2,6 +2,7 @@ import { rotaOculta } from "@/loja/lib/modulos";
 import type { MetadataRoute } from "next";
 import { arvoreDaLoja, catalogoDaLoja } from "@/lib/loja/catalogo";
 import { ROTA_EDICAO } from "@/loja/lib/catalogo/edicoes";
+import { fotosDaVitrine } from "@/loja/lib/catalogo/fotos";
 import { ORIGEM } from "@/loja/lib/seo/config";
 import { PAGINAS_INSTITUCIONAIS } from "@/loja/lib/seo/institucional";
 
@@ -27,7 +28,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
   const produtos: MetadataRoute.Sitemap = catalogo.origem !== "banco" ? [] : catalogo.produtos.map((produto) => ({
     url: `${ORIGEM}/produto/${produto.slug}`,
-    images: (produto.imagens ?? []).slice(0, 6).map((imagem) => new URL(imagem.src, ORIGEM).href),
+    images: fotosDaVitrine(produto).map((imagem) => new URL(imagem.src, ORIGEM).href),
   }));
   return [...paginas, ...produtos];
 }

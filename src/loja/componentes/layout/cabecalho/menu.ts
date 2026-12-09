@@ -30,15 +30,13 @@ export type ItemMenu = {
 };
 
 // Linha de serviço no canto inferior direito de todo painel (Ajuda · Baixe o app · Vale-presente).
-export const LINKS_SERVICO: LinkUtilitario[] = [LINKS_UTILITARIOS.ajuda, LINKS_UTILITARIOS.pedido, LINKS_UTILITARIOS.franquia];
+export const LINKS_SERVICO: LinkUtilitario[] = [LINKS_UTILITARIOS.ajuda, LINKS_UTILITARIOS.franquia];
 
 // Rodapé da gaveta do celular (Sign In · Help · Download the App · Gift Cards).
 export const LINKS_GAVETA: LinkUtilitario[] = [
   LINKS_UTILITARIOS.conta,
-  LINKS_UTILITARIOS.pedido,
   LINKS_UTILITARIOS.ajuda,
   LINKS_UTILITARIOS.franquia,
-  LINKS_UTILITARIOS.instagram,
 ];
 
 const PRONTA = "pronta-entrega";

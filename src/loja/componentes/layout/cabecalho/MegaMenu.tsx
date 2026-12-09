@@ -26,6 +26,7 @@ export function PainelMegaMenu({
   aoNavegar: () => void;
 }) {
   const { painel } = item;
+  const compacto = painel.tipo === "colunas" && !painel.colunas.length && !painel.cards.length && !painel.promo;
   let ordem = 0;
   const atraso = (): CSSProperties | undefined => (entrada ? { animationDelay: `${++ordem * 100}ms` } : undefined);
   const classeColuna = entrada ? entrarColuna : undefined;
@@ -33,7 +34,7 @@ export function PainelMegaMenu({
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: só fecha o painel depois de um clique num link
     // biome-ignore lint/a11y/noStaticElementInteractions: idem
-    <div id={id} className={painelEstilo} onClick={(evento) => (evento.target as HTMLElement).closest("a") && aoNavegar()}>
+    <div id={id} className={cx(painelEstilo, compacto && painelCompacto)} onClick={(evento) => (evento.target as HTMLElement).closest("a") && aoNavegar()}>
       {painel.tipo === "cards" ? (
         <ul aria-label={item.rotulo} className={cx(listaCards, painel.cards.length <= 2 && css({ w: "full", maxW: "[640px]", mx: "auto" }))}>
           {painel.cards.map((card) => (
@@ -183,6 +184,14 @@ const painelEstilo = css({
   zIndex: "[2]",
   bg: "superficie",
   borderBottomRadius: "md",
+});
+
+const painelCompacto = css({
+  gridTemplateColumns: "[minmax(0, 1fr)]",
+  rowGap: "4",
+  pt: "4",
+  "& > div:first-child > ul": { display: "flex", flexWrap: "wrap", columnGap: "6", rowGap: "2" },
+  "& > ul:last-child": { gridColumn: "1" },
 });
 
 const entrarColuna = css({ animation: "entrarColuna", _motionReduce: { animation: "[none]" } });

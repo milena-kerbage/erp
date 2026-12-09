@@ -43,7 +43,7 @@ async function anoAtual(): Promise<number> {
 
 // Rodapé ENXUTO da sacola e do checkout (lululemon-sacola.md §1): só Ajuda, Legal e Contato, em
 // acordeões no celular (ColunaRodape, o mesmo do rodapé da loja) e em colunas a partir de 768, mais
-// a linha legal com razão social, CNPJ e endereço (Decreto 7.962/2013).
+// a linha legal com razão social e CNPJ.
 export async function RodapeCompra() {
   return (
     <footer className={rodape}>
@@ -69,7 +69,6 @@ export async function RodapeCompra() {
         <p className={css({ fontSize: "sm", lineHeight: "texto" })}>
           © {await anoAtual()} {EMPRESA.razaoSocial} · <span className={css({ whiteSpace: "nowrap" })}>CNPJ {EMPRESA.cnpj}</span>
         </p>
-        <p className={css({ mt: "1", fontSize: "xs", lineHeight: "texto", color: "textoSobreRodape" })}>{EMPRESA.endereco}</p>
       </div>
     </footer>
   );

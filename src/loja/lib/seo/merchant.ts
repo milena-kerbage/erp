@@ -3,6 +3,7 @@ import { ORIGEM_LOJA as ORIGEM } from "../../../lib/hosts.ts";
 import { PRODUCAO_ENCOMENDA } from "../carrinho/totais.ts";
 import { PRONTA_ENTREGA } from "../catalogo/constantes.ts";
 import type { Produto } from "../catalogo/exemplos.ts";
+import { fotosDaVitrine } from "../catalogo/fotos.ts";
 import { semPreco } from "../formatacao/moeda.ts";
 import { semMarca } from "./compartilhar.ts";
 
@@ -15,7 +16,7 @@ import { semMarca } from "./compartilhar.ts";
 export const prontaEntrega = (produto: Pick<Produto, "atributos">) => produto.atributos.entrega?.includes(PRONTA_ENTREGA) ?? false;
 
 /** Entra no feed: catálogo real, com foto e com preço (R$ 0,00 é "Sob consulta": não pode ir ao Google). */
-export const elegivelParaOFeed = (produto: Produto) => Boolean(produto.imagens?.length) && !semPreco(produto.preco);
+export const elegivelParaOFeed = (produto: Produto) => fotosDaVitrine(produto).length > 0 && !semPreco(produto.preco);
 
 /** "1450.00": duas casas, ponto decimal (o feed junta " BRL"; o JSON-LD manda o número puro). */
 export const precoDecimal = (valor: string) => Number(valor).toFixed(2);
@@ -65,7 +66,7 @@ const campo = (nome: string, valor: string | undefined) => (valor ? `    <${nome
 const absoluta = (src: string) => new URL(src, ORIGEM).href;
 
 export function itemDoFeed(produto: Produto, agora = new Date()): string {
-  const [principal, ...outras] = produto.imagens ?? [];
+  const [principal, segunda] = fotosDaVitrine(produto);
   const pronta = prontaEntrega(produto);
   const de = precoDe(produto);
   const preco = `${precoDecimal(produto.preco)} BRL`;
@@ -76,7 +77,7 @@ export function itemDoFeed(produto: Produto, agora = new Date()): string {
     campo("description", texto([produto.resumo, ...produto.descricao].filter((trecho, indice, todos) => Boolean(trecho) && !todos.slice(0, indice).some((anterior) => anterior && (anterior.trim() === trecho.trim() || anterior.includes(trecho.trim())))).join(" "), 5000)),
     campo("link", `${ORIGEM}/produto/${produto.slug}`),
     campo("g:image_link", principal && absoluta(principal.src)),
-    ...outras.slice(0, 10).map((imagem) => campo("g:additional_image_link", absoluta(imagem.src))),
+    campo("g:additional_image_link", segunda && absoluta(segunda.src)),
     campo("g:availability", pronta ? "in_stock" : "backorder"),
     campo("g:availability_date", pronta ? undefined : disponivelEm(produto, agora)),
     // Com preço "de": price é o cheio e sale_price o atual (o Google mostra o riscado).

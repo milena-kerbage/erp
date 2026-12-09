@@ -6,7 +6,7 @@
 // Basta registrar o slug e a descrição em ALTS abaixo. Quando a API de catálogo existir, as fotos
 // vêm do cadastro do produto no ERP e este arquivo sai.
 
-import { origemDaMidia } from '../midia';
+import { origemDaMidia } from '../midia.ts';
 
 export type TipoImagem = "principal" | "aplicacao" | "detalhe";
 export type ImagemProduto = { src: string; alt: string; tipo: TipoImagem };
@@ -36,13 +36,21 @@ export function imagensDe(slug: string): ImagemProduto[] | undefined {
   return IMAGENS.get(slug);
 }
 
+/** Até duas fotos distintas, com a capa em primeiro lugar. */
+export function fotosDaVitrine({ imagens = [] }: { imagens?: ImagemProduto[] }): ImagemProduto[] {
+  const capa = imagens.find((imagem) => imagem.src && imagem.tipo === "principal") ?? imagens.find((imagem) => imagem.src);
+  if (!capa) return [];
+  const segunda = imagens.find((imagem) => imagem.src && imagem.src !== capa.src);
+  return segunda ? [capa, segunda] : [capa];
+}
+
 export function fotoPrincipal(produto: { imagens?: ImagemProduto[] }): Foto | undefined {
-  const foto = produto.imagens?.find((imagem) => imagem.tipo === "principal") ?? produto.imagens?.[0];
+  const [foto] = fotosDaVitrine(produto);
   return foto && { src: foto.src, alt: foto.alt };
 }
 
-// A 2ª foto do card (hover): a primeira que não é a principal.
+// A 2ª foto do card aparece no hover.
 export function segundaFoto(produto: { imagens?: ImagemProduto[] }): Foto | undefined {
-  const foto = produto.imagens?.find((imagem) => imagem.tipo !== "principal");
+  const [, foto] = fotosDaVitrine(produto);
   return foto && { src: foto.src, alt: foto.alt };
 }

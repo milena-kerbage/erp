@@ -4,22 +4,12 @@ import { VITRINE_INICIAL } from "@/loja/lib/modulos";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { css, cx } from "styled-system/css";
-import {
-  adicionarAoCarrinho,
-  type ItemCarrinho,
-  tirarDosFavoritos,
-  useFavoritos,
-} from "@/loja/componentes/carrinho/estado";
+import { tirarDosFavoritos, useFavoritos } from "@/loja/componentes/carrinho/estado";
 import { botaoContorno, botaoEscuro, largo, linkAcao, tituloBloco, tituloPagina } from "@/loja/componentes/carrinho/estilos";
-import { type AlvoEdicao, PainelEditar, personalizacaoPadrao } from "@/loja/componentes/carrinho/PainelEditar";
 import { FotoProduto } from "@/loja/componentes/produto/FotoProduto";
 import type { ProdutoCarrinho } from "@/loja/lib/carrinho/catalogo";
 import { precoOuConsulta } from "@/loja/lib/formatacao/moeda";
 
-// Favoritos deste aparelho (localStorage `mk_favoritos`, os mesmos da sacola e do coração da página de
-// produto), com "Mover para a sacola" e "Remover", como os itens salvos da sacola. Peça com tamanho
-// obrigatório abre o painel "Editar" da sacola para escolher antes. `limite`: só os primeiros, na
-// visão geral da conta.
 export function FavoritosAparelho({
   catalogo,
   limite,
@@ -31,23 +21,10 @@ export function FavoritosAparelho({
 }) {
   const favoritos = useFavoritos();
   const porSlug = useMemo(() => new Map(catalogo.map((produto) => [produto.slug, produto])), [catalogo]);
-  const [edicao, setEdicao] = useState<AlvoEdicao | null>(null);
   const [anuncio, setAnuncio] = useState("");
   const produtos = favoritos.flatMap((slug) => porSlug.get(slug) ?? []);
   const visiveis = limite ? produtos.slice(0, limite) : produtos;
   const Titulo = titulo;
-
-  function mover(produto: ProdutoCarrinho) {
-    const item: ItemCarrinho = {
-      slug: produto.slug,
-      quantidade: 1,
-      ...(produto.personalizacao ? { personalizacao: personalizacaoPadrao(produto) } : {}),
-    };
-    if (produto.opcoes && produto.opcoes.length > 0) return setEdicao({ modo: "mover", item });
-    adicionarAoCarrinho(item);
-    tirarDosFavoritos(produto.slug);
-    setAnuncio(`${produto.nome} foi para a sacola.`);
-  }
 
   return (
     <section aria-labelledby="titulo-favoritos">
@@ -69,11 +46,10 @@ export function FavoritosAparelho({
       {produtos.length === 0 ? (
         <div className={css({ maxW: "leitura", mt: "4" })}>
           <p className={css({ fontSize: "md", lineHeight: "relaxed", color: "texto" })}>
-            Nenhuma peça salva neste aparelho. Toque no coração da página de produto, ou em Salvar nos favoritos na sacola, para guardar
-            peças para depois.
+            Nenhuma peça salva neste aparelho. Toque no coração da página de produto para guardar peças de que você gostou.
           </p>
           <Link href={VITRINE_INICIAL} className={cx(botaoEscuro, css({ mt: "6" }))}>
-            Ver pronta entrega
+            Ver o catálogo
           </Link>
         </div>
       ) : (
@@ -98,9 +74,9 @@ export function FavoritosAparelho({
                 <span className={css({ fontSize: "xs", color: "textoSuave" })}>a partir de </span>
                 {precoOuConsulta(produto.preco)}
               </p>
-              <button type="button" onClick={() => mover(produto)} className={cx(botaoContorno, largo, css({ mt: "auto", px: "3" }))}>
-                Mover para a sacola
-              </button>
+              <Link href={`/produto/${produto.slug}`} className={cx(botaoContorno, largo, css({ mt: "auto", px: "3" }))}>
+                Ver detalhes
+              </Link>
               <button
                 type="button"
                 onClick={() => {
@@ -116,19 +92,6 @@ export function FavoritosAparelho({
         </ul>
       )}
 
-      {edicao && (
-        <PainelEditar
-          key={`${edicao.item.slug}-${edicao.item.personalizacao ?? ""}`}
-          alvo={edicao}
-          porSlug={porSlug}
-          aoFechar={() => setEdicao(null)}
-          aoSalvar={(alvo, novo) => {
-            adicionarAoCarrinho(novo);
-            tirarDosFavoritos(alvo.item.slug);
-            setAnuncio(`${porSlug.get(novo.slug)?.nome ?? "A peça"} foi para a sacola.`);
-          }}
-        />
-      )}
     </section>
   );
 }

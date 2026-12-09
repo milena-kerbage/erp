@@ -78,13 +78,20 @@ function validar(campos: Record<string, unknown>, atual?: Linha): Dados {
   if (linhaCores && !cor) throw new ApiError(400, 'Informe a cor desta peça para a linha de cores.', 'INVALID_INPUT');
   const categoriaId = tem('categoriaId') ? listaIds([campos.categoriaId], 'Categoria')[0] : texto(atual?.categoria_id);
   if (!categoriaId) throw new ApiError(400, 'Categoria é obrigatória.', 'INVALID_INPUT');
+  const resumo = tem('resumo') ? textoCampo(campos.resumo, 'Resumo', 500, false, true) : texto(atual?.resumo);
+  const status = tem('status') ? opcaoCampo(campos.status, 'Situação', STATUS) : ((texto(atual?.status) || 'rascunho') as StatusProduto);
+  const descricao = tem('descricao') ? listaTextos(campos.descricao, 'Descrição (parágrafos)', 10, 2000)
+    : json<string[]>(atual?.descricao_json, []).map(paragrafo => paragrafo.trim()).filter(Boolean);
+  if (status === 'ativo' && !descricao.length) {
+    if (!resumo.trim()) throw new ApiError(400, 'Informe a descrição ou o resumo antes de publicar o produto.', 'DESCRIPTION_REQUIRED');
+    descricao.push(resumo.trim());
+  }
   return {
     slug: tem('slug') ? slugCampo(campos.slug, 'Slug', 120) : texto(atual?.slug),
     sku, preco, precoDe, prazoMin, prazoMax, linhaCores, cor, categoriaId,
     nome: tem('nome') ? textoCampo(campos.nome, 'Nome', 160, true) : texto(atual?.nome),
     marca: tem('marca') ? textoCampo(campos.marca, 'Marca', 80, true) : texto(atual?.marca) || 'Milena Kerbage',
-    resumo: tem('resumo') ? textoCampo(campos.resumo, 'Resumo', 500, false, true) : texto(atual?.resumo),
-    descricao: tem('descricao') ? listaTextos(campos.descricao, 'Descrição (parágrafos)', 10, 2000) : json<string[]>(atual?.descricao_json, []),
+    resumo, descricao,
     unidade: tem('unidade') ? textoCampo(campos.unidade, 'Unidade', 60, true) : texto(atual?.unidade) || 'peça',
     selo: tem('selo') ? textoCampo(campos.selo, 'Selo', 40) : texto(atual?.selo),
     pecas: tem('pecas') ? listaTextos(campos.pecas, 'Peças do kit', 30, 200) : json<string[]>(atual?.pecas_json, []),
@@ -92,7 +99,7 @@ function validar(campos: Record<string, unknown>, atual?: Linha): Dados {
     ficha: tem('ficha') ? fichaCampo(campos.ficha) : json<GrupoFichaGestao[]>(atual?.ficha_json, []),
     atributos: tem('atributos') ? atributosCampo(campos.atributos) : json<Record<string, string[]>>(atual?.atributos_json, {}),
     disponibilidade: tem('disponibilidade') ? opcaoCampo(campos.disponibilidade, 'Disponibilidade', DISPONIBILIDADES) : ((texto(atual?.disponibilidade) || 'sob_encomenda') as Disponibilidade),
-    status: tem('status') ? opcaoCampo(campos.status, 'Situação', STATUS) : ((texto(atual?.status) || 'rascunho') as StatusProduto),
+    status,
     destaque: tem('destaque') ? booleanoCampo(campos.destaque, 'Destaque') : booleano(atual?.destaque),
     ordem: tem('ordem') ? inteiroCampo(campos.ordem, 'Ordem', 0, 1_000_000) : atual ? Number(atual.ordem) : null,
     relevancia: tem('relevancia') ? inteiroCampo(campos.relevancia, 'Relevância', 1, 5) : relevanciaDe(atual),

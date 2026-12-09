@@ -10,8 +10,7 @@ import { ImagemSuave } from "./ImagemSuave";
 // (fotosAtelie.ts, decorativa): nunca o bloco só com ícone.
 // Quem usa define o formato pela className (aspectRatio ou w/h) e diz em `sizes` a largura real
 // que a foto ocupa, para o next/image não baixar a versão de 1600 px numa miniatura.
-// A foto preenche toda a moldura com recorte centralizado, inclusive quando as proporções diferem,
-// sem deixar faixas do fundo nas laterais ou no topo.
+// A foto cadastrada aparece inteira e centralizada na moldura. A foto decorativa preenche a moldura.
 // `segunda`: a 2ª foto, que entra por cima no hover do card (classe "group"), só onde há mouse.
 // `cor` e `rotulo` variam a foto do ateliê usada na falta da foto da peça. A foto entra com fade.
 export function FotoProduto({
@@ -33,22 +32,23 @@ export function FotoProduto({
   cor?: TomMidia;
   preload?: boolean; // primeira foto da página de produto (LCP)
 }) {
-  if (!foto) foto = { ...fotoDeEspera("bebe", `${rotulo ?? ""}|${cor ?? ""}|${tom}`), alt: "" };
+  const imagem = foto ?? { ...fotoDeEspera("bebe", `${rotulo ?? ""}|${cor ?? ""}|${tom}`), alt: "" };
   return (
     <div className={cx(moldura, brilhoAoCarregar, className)}>
-      <ImagemSuave src={foto.src} alt={foto.alt} fill sizes={sizes} preload={preload} className={css({ objectFit: "cover", objectPosition: "center" })} />
+      <ImagemSuave src={imagem.src} alt={imagem.alt} fill sizes={sizes} preload={preload} className={foto ? imagemInteira : imagemDecorativa} />
       {segunda && <Image src={segunda.src} alt="" fill sizes={sizes} unoptimized={ehFotoDoCatalogo(segunda.src)} className={fotoHover} />}
     </div>
   );
 }
 
-const fotoHover = css({
-  objectFit: "cover",
+const imagemInteira = css({ objectFit: "contain", objectPosition: "center" });
+const imagemDecorativa = css({ objectFit: "cover", objectPosition: "center" });
+const fotoHover = cx(imagemInteira, css({
   objectPosition: "center",
   opacity: "0",
   transition: "opacity",
   transitionDuration: "lenta",
   "@media (hover: hover)": { _groupHover: { opacity: "1" } },
-});
+}));
 
 const moldura = css({ position: "relative", flexShrink: "0", overflow: "hidden", bg: "fundoProduto" });

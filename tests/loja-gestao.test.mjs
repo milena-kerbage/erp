@@ -15,7 +15,7 @@ import { initializeERP } from '../src/lib/erp/core.ts';
 import { cadastrarCliente, contasDb, criarPedido, detalheClienteLoja, excluirConta, listarClientesLoja } from '../src/lib/loja/contas.ts';
 import { gestaoDb, gestaoSchema, gravacaoLojaPermitida } from '../src/lib/loja/gestao/esquema.ts';
 import { importarCatalogoDeExemplo } from '../src/lib/loja/gestao/semente.ts';
-import { lerCatalogoDoBanco } from '../src/lib/loja/gestao/catalogoBanco.ts';
+import { lerCatalogoDoBanco, urlImagemProduto } from '../src/lib/loja/gestao/catalogoBanco.ts';
 import { atualizarCategoria, criarCategoria, imagensDaLoja, listarCategorias, ordenarCategorias, removerCategoria } from '../src/lib/loja/gestao/categorias.ts';
 import { arquivarProduto, atualizarProduto, criarProduto, duplicarProduto, listarProdutosGestao, obterProduto, removerProduto } from '../src/lib/loja/gestao/produtos.ts';
 import { atualizarGrupo, criarColecao, criarGrupo, listarGrupos, obterGrupo, removerGrupo, atualizarColecao } from '../src/lib/loja/gestao/opcoes.ts';
@@ -26,6 +26,7 @@ import { listarCarrinhosAbandonados, mensagemDoCarrinho, sincronizarCarrinho } f
 import { enviarImagem, arquivoDaImagem, reordenarImagens, removerImagem } from '../src/lib/loja/gestao/imagens.ts';
 import { painelDaLoja } from '../src/lib/loja/gestao/painel.ts';
 import { retratoDosPares, unirDuplicados } from '../src/lib/loja/gestao/duplicados.ts';
+import { aplicarProdutosDosAlbuns } from '../src/lib/loja/gestao/albuns.ts';
 import { destinoDoUnido, PRODUTOS_UNIDOS } from '../src/loja/lib/catalogo/unidos.ts';
 import { catalogoParaCarrinho } from '../src/loja/lib/carrinho/catalogo.ts';
 import { arvoreDoCatalogo, catalogoEstatico } from '../src/loja/lib/catalogo/fonte.ts';
@@ -187,6 +188,82 @@ test('produtos: cadastro validado, rascunho fora da loja, ativo na loja, duplica
   assert.ok(['created', 'updated', 'archived', 'removed'].every((acao) => auditoria.some((linha) => linha.action === acao)));
 });
 
+test('produtos precisam de descrição ao publicar, com o resumo como alternativa', async () => {
+  await importarCatalogoDeExemplo('teste');
+  const categoriaId = (await listarCategorias()).categorias.find(item => item.caminho === 'kit-berco/kits').id;
+  const { produto } = await criarProduto({ slug: 'novo-kit-berco', sku: 'TEST-KIT', nome: 'Novo kit berço', categoriaId, precoCentavos: 0 }, gestora);
+  await rejeita(atualizarProduto(produto.id, { revisao: produto.revisao, status: 'ativo' }, gestora), 'DESCRIPTION_REQUIRED', 400);
+  const { produto: publicado } = await atualizarProduto(produto.id, { revisao: produto.revisao, status: 'ativo', resumo: 'Conjunto para o berço.' }, gestora);
+  assert.deepEqual(publicado.descricao, ['Conjunto para o berço.']);
+  assert.deepEqual((await lerCatalogoDoBanco()).produtos.find(item => item.slug === produto.slug).descricao, publicado.descricao);
+});
+
+test('álbum retoma o rascunho após falha e só anexa fotos distintas a um produto existente', async () => {
+  const anterior = process.env.MEDIA_STORAGE_DRIVER;
+  process.env.MEDIA_STORAGE_DRIVER = 'database';
+  try {
+    await importarCatalogoDeExemplo('teste');
+    const manifesto = {
+      slug: 'kit-foto-album', sku: 'FOTO-ALBUM', nome: 'Kit do álbum', categoria: 'kit-berco/kits',
+      resumo: 'Conjunto fotografado.', descricao: ['Conjunto fotografado para o berço.'], relevancia: 3, atributos: {},
+      fotos: [{ arquivo: 'capa.png', alt: 'Foto do conjunto' }],
+    };
+    const caminho = join(directory, 'capa.png');
+    await writeFile(caminho, 'imagem inválida');
+    await assert.rejects(aplicarProdutosDosAlbuns([manifesto], directory));
+    assert.equal((await produtoPorSlug(manifesto.slug)).status, 'rascunho');
+    await writeFile(caminho, await fotoPng());
+    assert.equal((await aplicarProdutosDosAlbuns([manifesto], directory)).retomados, 1);
+    const cadastro = await produtoPorSlug(manifesto.slug);
+    assert.equal(cadastro.status, 'ativo');
+    assert.equal(Number(cadastro.preco_centavos), 0);
+    assert.deepEqual(JSON.parse(cadastro.descricao_json), manifesto.descricao);
+    const fotoNova = await sharp({ create: { width: 800, height: 600, channels: 3, background: '#789373' } }).png().toBuffer();
+    await writeFile(join(directory, 'outra.png'), fotoNova);
+    manifesto.fotos.push({ arquivo: 'outra.png', alt: 'Outro ângulo do conjunto' });
+    assert.equal((await aplicarProdutosDosAlbuns([manifesto], directory)).fotos, 0);
+    manifesto.anexarAExistente = true;
+    assert.equal((await aplicarProdutosDosAlbuns([manifesto], directory)).fotos, 1);
+    assert.equal((await aplicarProdutosDosAlbuns([manifesto], directory)).fotos, 0);
+    assert.equal((await obterProduto(cadastro.id)).produto.imagens.length, 2);
+  } finally {
+    if (anterior === undefined) delete process.env.MEDIA_STORAGE_DRIVER;
+    else process.env.MEDIA_STORAGE_DRIVER = anterior;
+  }
+});
+
+test('migração Milena separa kits de maternidade, preserva berço tradicional e cria capa em rascunho', { skip: !postgres }, async () => {
+  await importarCatalogoDeExemplo('teste');
+  const categorias = (await listarCategorias()).categorias;
+  const maternidade = categorias.find(item => item.caminho === 'kit-maternidade')
+    ?? (await criarCategoria({ slug: 'kit-maternidade', nome: 'Kit maternidade' }, gestora)).categoria;
+  const complementares = categorias.find(item => item.caminho === 'itens-complementares')
+    ?? (await criarCategoria({ slug: 'itens-complementares', nome: 'Itens complementares' }, gestora)).categoria;
+  await criarProduto({
+    slug: 'kit-berco-maternidade', sku: 'TEST-MATERNIDADE', nome: 'Kit berço maternidade', categoriaId: complementares.id,
+    resumo: 'Kit para o bercinho da maternidade.', precoCentavos: 9000, status: 'ativo',
+  }, gestora);
+  await criarProduto({
+    slug: 'kit-moises-teste', sku: 'TEST-MOISES', nome: 'Kit moisés', categoriaId: maternidade.id, resumo: 'Conjunto para o moisés.',
+    precoCentavos: 0, status: 'ativo',
+  }, gestora);
+  const tradicional = await produtoPorSlug('kit-berco-jardim-rose');
+  const sql = await readFile(new URL('../supabase/migrations/021_loja_milena.sql', import.meta.url), 'utf8');
+  await engine.exec(sql);
+  const depois = await produtoPorSlug('kit-berco-maternidade');
+  const destino = (await listarCategorias()).categorias.find(item => item.caminho === 'kit-maternidade/kit-berco-maternidade');
+  assert.equal(destino.paiId, maternidade.id);
+  assert.equal(depois.categoria_id, destino.id);
+  assert.equal((await produtoPorSlug('kit-moises-teste')).categoria_id, destino.id);
+  assert.equal((await produtoPorSlug(tradicional.slug)).categoria_id, tradicional.categoria_id);
+  const capa = await produtoPorSlug('capa-decorativa-de-garrafa');
+  assert.equal(capa.categoria_id, complementares.id);
+  assert.equal(capa.status, 'rascunho');
+  await engine.exec(sql);
+  assert.equal((await produtoPorSlug(depois.slug)).revisao, depois.revisao);
+  assert.equal((await produtoPorSlug(capa.slug)).id, capa.id);
+});
+
 test('fotos do produto: recomprimidas em WebP 1600 px sem metadados, ordem, ETag e só de produto ativo na loja', async () => {
   await importarCatalogoDeExemplo('teste');
   const alvo = await produtoPorSlug('manta-de-trico-trancada');
@@ -202,7 +279,8 @@ test('fotos do produto: recomprimidas em WebP 1600 px sem metadados, ordem, ETag
   ({ imagens } = await reordenarImagens(alvo.id, { revisao: alvo.revisao + 2, ids: [imagens[1].id, imagens[0].id] }, gestora));
   assert.equal(imagens[0].posicao, 0);
   const naLoja = (await lerCatalogoDoBanco()).produtos.find((item) => item.slug === 'manta-de-trico-trancada');
-  assert.match(naLoja.imagens[0].src, /^\/api\/catalogo\/imagem\/[0-9a-f-]{36}\?v=[0-9a-f]{12}$/);
+  assert.ok(naLoja.imagens[0].src.startsWith(`/api/catalogo/imagem/${imagens[0].id}?v=`));
+  assert.equal(naLoja.imagens.length, 1, 'um arquivo duplicado não acrescenta outra foto à vitrine');
   ({ imagens } = await removerImagem(alvo.id, imagens[0].id, alvo.revisao + 3, gestora));
   assert.equal(imagens.length, 1);
   assert.equal(imagens[0].posicao, 0);
@@ -213,6 +291,43 @@ test('fotos do produto: recomprimidas em WebP 1600 px sem metadados, ordem, ETag
   assert.equal((await sharp((await arquivoDaImagem(copia.imagens[0].id,'grande',false,undefined,'avif')).conteudo).metadata()).compression,'av1');
   await removerProduto(copia.id,copia.revisao,gestora);
   assert.equal(Number((await gestaoDb().prepare('SELECT COUNT(*) AS total FROM image_variants WHERE owner_id=?').get(copia.imagens[0].id)).total),0);
+});
+
+test('catálogo público: capa na ordem do ERP e um detalhe distinto por produto, inclusive nas variações', async () => {
+  await importarCatalogoDeExemplo('teste');
+  const alvo = await produtoPorSlug('kit-berco-jardim-rose');
+  const arquivos = [
+    { cor: '#e3cfc7', alt: 'Foto original da capa', tipo: 'principal' },
+    { cor: '#dfc3af', alt: 'Kit montado no berço', tipo: 'detalhe' },
+    { cor: '#dfc3af', alt: 'Aproximação duplicada', tipo: 'aplicacao' },
+    { cor: '#cbc9af', alt: 'Detalhe do bordado', tipo: 'detalhe' },
+    { cor: '#c3c9ce', alt: 'Kit no ambiente', tipo: 'aplicacao' },
+  ];
+  let revisao = alvo.revisao;
+  let imagens = [];
+  for (const { cor, alt, tipo } of arquivos) {
+    const conteudo = await sharp({ create: { width: 32, height: 32, channels: 3, background: cor } }).png().toBuffer();
+    ({ imagens, revisao } = await enviarImagem(alvo.id, { conteudo, revisao, alt, tipo }, gestora));
+  }
+  const ids = imagens.map((imagem) => imagem.id);
+  const ordem = [ids[1], ids[0], ids[2], ids[3], ids[4]];
+  await reordenarImagens(alvo.id, { ids: ordem, revisao }, gestora);
+
+  const hashes = await gestaoDb().prepare('SELECT id, hash FROM loja_produto_imagens WHERE produto_id = ?').all(alvo.id);
+  const src = (id) => urlImagemProduto(id, hashes.find((imagem) => imagem.id === id).hash);
+  const catalogo = await lerCatalogoDoBanco();
+  const publicado = catalogo.produtos.find((produto) => produto.slug === alvo.slug);
+  assert.deepEqual(publicado.imagens, [
+    { src: src(ids[1]), alt: arquivos[1].alt, tipo: 'principal' },
+    { src: src(ids[3]), alt: arquivos[3].alt, tipo: 'detalhe' },
+  ]);
+  const irmao = catalogo.produtos.find((produto) => produto.slug !== alvo.slug && produto.irmaos?.itens.some((item) => item.slug === alvo.slug));
+  assert.deepEqual(irmao.irmaos.itens.find((item) => item.slug === alvo.slug).imagens, publicado.imagens);
+  const sacola = catalogoParaCarrinho([publicado])[0];
+  assert.deepEqual([sacola.foto.src, sacola.segunda.src], [src(ids[1]), src(ids[3])]);
+  const gerenciado = (await obterProduto(alvo.id)).produto;
+  assert.deepEqual(gerenciado.imagens.map((imagem) => imagem.id), ordem);
+  assert.equal(gerenciado.imagens[0].tipo, 'detalhe', 'a projeção pública não altera a classificação no ERP');
 });
 
 test('opções: grupo com acréscimo reflete no preço da sacola e no recálculo do pedido; grupo em uso não sai', async () => {

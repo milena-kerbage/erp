@@ -9,7 +9,8 @@ import { Midia } from "@/loja/componentes/inicio/Midia";
 import { EMPRESA } from "@/loja/lib/empresa";
 import { DURACAO_GAVETA, esperarTransicao, Gaveta, useGaveta } from "./Gaveta";
 import type { CardMenu, ColunaMenu, ItemMenu } from "./menu";
-import { LINKS_UTILITARIOS, type LinkUtilitario } from "./navegacao";
+import type { LinkUtilitario } from "./navegacao";
+import { temSubmenu } from "./menuVitrine";
 
 // Menu do celular e do tablet (lululemon-referencia.md §2.2 a §2.4): gaveta de tela cheia pela
 // direita. Nível 1: categorias em 28 px, sem divisórias, o link da Edição do mês e, no pé, os links de
@@ -87,16 +88,13 @@ export function MenuCelular({ itens, links }: { itens: ItemMenu[]; links: LinkUt
             <ul>
               {itens.map((item) => (
                 <li key={item.id}>
-                  <button type="button" onClick={(evento) => empilhar({ item }, evento.currentTarget)} className={itemNivel1}>
-                    <span className={item.destaque ? brilho : undefined}>{item.rotulo}</span>
-                  </button>
+                  {temSubmenu(item) ? (
+                    <button type="button" onClick={(evento) => empilhar({ item }, evento.currentTarget)} className={itemNivel1}>
+                      <span className={item.destaque ? brilho : undefined}>{item.rotulo}</span>
+                    </button>
+                  ) : <Link href={item.href} onClick={fechar} className={itemNivel1}>{item.rotulo}</Link>}
                 </li>
               ))}
-              <li>
-                <Link href={LINKS_UTILITARIOS.edicao.href} onClick={fechar} className={itemNivel1}>
-                  {LINKS_UTILITARIOS.edicao.rotulo}
-                </Link>
-              </li>
             </ul>
 
             <ul>

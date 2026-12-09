@@ -92,16 +92,16 @@ export const PAR_EDITORIAL: Editorial[] = [
     id: "menina",
     titulo: "Para ela",
     texto: "Rosê, floral e laços: kits com bordado delicado e babados.",
-    acao: { rotulo: "Kits para menina", href: "/kit-berco/kits/menina" },
-    atalho: { rotulo: "Ver peças para menina", href: "/kit-berco/kits/menina" },
+    acao: { rotulo: "Para ela", href: "/kit-berco/kits/menina" },
+    atalho: { rotulo: "Ver peças para ela", href: "/kit-berco/kits/menina" },
     midia: { alt: "Kit berço para menina com babados e bordado", tom: "rose", icone: "flor" },
   },
   {
     id: "menino",
     titulo: "Para ele",
     texto: "Verde, azul e bordado com o nome: kits que acompanham o quartinho.",
-    acao: { rotulo: "Kits para menino", href: "/kit-berco/kits/menino" },
-    atalho: { rotulo: "Ver peças para menino", href: "/kit-berco/kits/menino" },
+    acao: { rotulo: "Para ele", href: "/kit-berco/kits/menino" },
+    atalho: { rotulo: "Ver peças para ele", href: "/kit-berco/kits/menino" },
     midia: { alt: "Kit berço verde com almofada bordada com o nome Benjamin", tom: "azul", icone: "nuvem" },
   },
 ];
@@ -122,8 +122,8 @@ export const NOVIDADES: Grade = {
     {
       rotulo: "Kit berço",
       cards: [
-        card("Kits para menina", "/kit-berco/kits/menina", "rose", "flor"),
-        card("Kits para menino", "/kit-berco/kits/menino", "azul", "nuvem"),
+        card("Para ela", "/kit-berco/kits/menina", "rose", "flor"),
+        card("Para ele", "/kit-berco/kits/menino", "azul", "nuvem"),
         card("Kits unissex", "/kit-berco/kits/unissex", "cru", "folha"),
         card("Itens complementares", "/itens-complementares", "salviaClara", "novelo"),
       ],
@@ -137,27 +137,6 @@ export const NOVIDADES: Grade = {
         card("Kit cama kids", categoria("kit-cama-kids", {}, "lancamentos"), "linho", "nuvem"),
       ],
     },
-  ],
-};
-
-// 4. Compre por cor (6 cards).
-const CORES: Array<[rotulo: string, slug: string, tom: TomMidia]> = [
-  ["Rosê", "rose", "rose"],
-  ["Azul bebê", "azul-bebe", "azul"],
-  ["Verde-sálvia", "verde-salvia", "verde"],
-  ["Cru", "cru", "cru"],
-  ["Cinza", "cinza", "cinza"],
-  ["Branco", "branco", "branco"],
-];
-const porCor = (chave: string): CardGrade[] =>
-  CORES.map(([rotulo, slug, tom]) => card(rotulo, categoria(chave, { cor: [slug] }), tom, "novelo"));
-
-export const POR_COR: Grade = {
-  id: "por-cor",
-  titulo: "Escolha pela cor",
-  colunas: 6,
-  abas: [
-    { rotulo: "Kit berço", cards: porCor("kit-berco") },
   ],
 };
 

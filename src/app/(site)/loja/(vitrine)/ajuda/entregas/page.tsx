@@ -3,6 +3,7 @@ import { prosa } from "@/loja/componentes/institucional/estilos";
 import { BlocoContato, PaginaInstitucional } from "@/loja/componentes/institucional/PaginaInstitucional";
 import { LateralAjuda, metadataTema, PerguntasDoTema, trilhaTema } from "@/loja/componentes/institucional/secoes";
 import { PRODUCAO_ENCOMENDA, PRODUCAO_PRONTA, textoPrazo } from "@/loja/lib/carrinho/totais";
+import { AVISO_PRAZO } from "@/loja/lib/catalogo/personalizacao";
 import { PRAZO_PRODUCAO as PRAZO_PROJETOS } from "@/loja/lib/casas/catalogo";
 import { EMPRESA } from "@/loja/lib/empresa";
 
@@ -30,11 +31,12 @@ export default function Entregas() {
 
         <h2 id="retirada">Retirada no ateliê, em {EMPRESA.cidade}</h2>
         <p>
-          No pedido, marque <strong>Prefiro retirar no ateliê, em Fortaleza</strong>. A vendedora avisa quando as peças estiverem prontas e
+          Diga à equipe pelo WhatsApp se prefere retirar no ateliê. A vendedora avisa quando as peças estiverem prontas e
           combina com você o dia, o horário e o endereço da retirada.
         </p>
 
         <h2 id="prazos">Prazos de produção</h2>
+        <p>{AVISO_PRAZO}</p>
         <p>O prazo de entrega é a soma do prazo de produção com o prazo do frete.</p>
         <ul>
           <li>

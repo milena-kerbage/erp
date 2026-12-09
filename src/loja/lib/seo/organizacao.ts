@@ -6,8 +6,6 @@ import { ORIGEM } from "./config";
 // Organization + OnlineStore e WebSite num grafo só, no HTML de todas as páginas públicas. O "@id" da
 // organização é o que os produtos apontam em offers.seller (src/loja/lib/seo/produto.ts).
 export function schemaDoSite(): Graph {
-  // "Rua …, 233, Bairro, Fortaleza/CE, CEP 60181-245"
-  const partes = EMPRESA.endereco.split(",").map((parte) => parte.trim());
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -23,7 +21,6 @@ export function schemaDoSite(): Graph {
         email: EMPRESA.emailAtendimento,
         telephone: `+${EMPRESA.whatsapp.numero}`,
         taxID: EMPRESA.cnpj,
-        address: { "@type": "PostalAddress", streetAddress: `${partes[0]}, ${partes[1]} - ${partes[2]}`, addressLocality: EMPRESA.cidade, addressRegion: EMPRESA.uf, postalCode: /CEP\s*([\d-]+)/.exec(EMPRESA.endereco)?.[1], addressCountry: "BR" },
         areaServed: { "@type": "Country", name: "Brasil" },
         contactPoint: { "@type": "ContactPoint", contactType: "sales", telephone: `+${EMPRESA.whatsapp.numero}`, availableLanguage: "Portuguese", areaServed: "BR" },
         sameAs: [REDES_SOCIAIS.instagram, REDES_SOCIAIS.linktree],

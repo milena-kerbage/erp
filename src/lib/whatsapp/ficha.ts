@@ -1,9 +1,9 @@
 // A ficha lateral da conversa é a oportunidade (lead) do CRM com o mesmo telefone. O WhatsApp guarda o número com o país
 // (5585988887777) e o CRM, só com o DDD (85988887777); o nono dígito pode faltar de um lado: todas as formas valem.
-import { erpDB, initializeERP } from '../erp/core.ts';
+import { activeLeadByPhones, ensureSalesLead } from '../erp/core.ts';
 import { storeAttachment } from '../erp/files.ts';
 import type { Actor } from '../erp/access.ts';
-import { phoneNumber, WhatsAppError } from './core.ts';
+import { conversation, phoneNumber, WhatsAppError } from './core.ts';
 import { midiaBytes } from './midia.ts';
 
 export function variantesDoTelefone(phoneInput: string) {
@@ -18,12 +18,23 @@ export function variantesDoTelefone(phoneInput: string) {
 
 /** A oportunidade ativa mais recente com este telefone (ou nenhuma). */
 export async function leadDoTelefone(phoneInput: unknown): Promise<{ id: string; name: string } | null> {
-  const formas = variantesDoTelefone(phoneNumber(phoneInput));
-  await initializeERP();
-  const db = erpDB(), pg = db.backend === 'postgres';
-  const campo = (chave: string) => pg ? `data_json::jsonb ->> '${chave}'` : `json_extract(data_json, '$.${chave}')`;
-  const row = await db.prepare(`SELECT id, ${campo('name')} AS name FROM leads WHERE archived_at IS NULL AND ${campo('phone')} IN (${formas.map(() => '?').join(', ')}) ORDER BY updated DESC, id DESC LIMIT 1`).get(...formas) as { id: string; name: string | null } | undefined;
-  return row ? { id: String(row.id), name: String(row.name ?? '') } : null;
+  return activeLeadByPhones(variantesDoTelefone(phoneNumber(phoneInput)));
+}
+
+export async function criarLeadDaConversa(phoneInput: unknown, actor: Actor) {
+  const phone = phoneNumber(phoneInput);
+  const contact = await conversation(phone);
+  if (!contact) throw new WhatsAppError(404, 'Conversa não encontrada.', 'CONTACT_NOT_FOUND');
+  if (contact.optedOut) throw new WhatsAppError(409, 'Este contato solicitou o descadastro.', 'CONTACT_SUPPRESSED');
+  const name = contact.name.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 150);
+  const id = await ensureSalesLead({
+    phones: variantesDoTelefone(phone),
+    phone,
+    name: name && name !== phone ? name : `WhatsApp +${phone}`,
+    tags: contact.labels.length ? contact.labels.slice(0, 20) : ['WhatsApp'],
+    source: 'WhatsApp',
+  }, actor);
+  return { id };
 }
 
 /** "Salvar na ficha": a foto, o áudio ou o documento da mensagem vira arquivo da oportunidade. */

@@ -33,7 +33,7 @@ export async function crmPage(query:LeadQuery={},limit=50,offset=0,options:{curs
   if(query.stale){clauses.push(`((COALESCE(${field('lastContactAt')},'')='' AND l.created<=?) OR ${field('lastContactAt')} <= ?)`);params.push(now-7*day,new Date(now-7*day).toISOString());}
   // Notas internas não são mensagens recebidas; o contador WhatsApp tem seu endpoint próprio.
   if(query.unread)clauses.push('1=0');
-  if(query.conversations)clauses.push('EXISTS (SELECT 1 FROM lead_notes n WHERE n.lead_id=l.id)');
+  if(query.conversations)clauses.push(`(COALESCE(${field('lastContactAt')},'') <> '' OR EXISTS (SELECT 1 FROM lead_notes n WHERE n.lead_id=l.id))`);
   const search=query.q?.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   if(search){
     const escaped=search.replace(/[\\%_]/g,'\\$&');const digits=search.replace(/\D/g,'');
@@ -44,7 +44,9 @@ export async function crmPage(query:LeadQuery={},limit=50,offset=0,options:{curs
     clauses.push(`(${condition})`);
   }
   const stageOrder=pg?`COALESCE((SELECT ordinality FROM jsonb_array_elements(f.data_json::jsonb -> 'stages') WITH ORDINALITY AS s(value,ordinality) WHERE s.value ->> 'id'=l.stage),0)`:`COALESCE((SELECT CAST(s.key AS INTEGER)+1 FROM json_each(f.data_json,'$.stages') s WHERE json_extract(s.value,'$.id')=l.stage),0)`;
-  const orders={activity:'COALESCE((SELECT n.created FROM lead_notes n WHERE n.lead_id=l.id ORDER BY n.created DESC,n.id DESC LIMIT 1),l.created)',created:'l.created',name:field('name','l.data_json'),budget:`CAST(${field('budget','l.data_json')} AS NUMERIC)`,event:`COALESCE(${field('eventDate')},'9999')`,contact:`COALESCE(${field('lastContactAt')},'')`,source:field('source'),owner:field('owner.name'),stage:`f.position*100+${stageOrder}`};
+  const contactAt = pg ? `EXTRACT(EPOCH FROM NULLIF(${field('lastContactAt')},'')::timestamptz) * 1000` : `unixepoch(${field('lastContactAt')}, 'subsec') * 1000`;
+  const latestNote = '(SELECT n.created FROM lead_notes n WHERE n.lead_id=l.id ORDER BY n.created DESC,n.id DESC LIMIT 1)';
+  const orders={activity:`greatest(l.created, COALESCE(${contactAt}, 0), COALESCE(${latestNote}, 0))`,created:'l.created',name:field('name','l.data_json'),budget:`CAST(${field('budget','l.data_json')} AS NUMERIC)`,event:`COALESCE(${field('eventDate')},'9999')`,contact:`COALESCE(${field('lastContactAt')},'')`,source:field('source'),owner:field('owner.name'),stage:`f.position*100+${stageOrder}`};
   const order=orders[query.sort??'created'],direction=query.direction==='asc'?'ASC':'DESC',where=clauses.join(' AND ');
   return db.transaction(async()=>{
     const groups=options.totals===false?[]:await db.prepare(`SELECT l.funnel_id,l.stage,COUNT(*) AS count,SUM(CAST(${field('budget','l.data_json')} AS NUMERIC)) AS budget FROM leads l LEFT JOIN funnels f ON f.id=l.funnel_id WHERE ${where} GROUP BY l.funnel_id,l.stage`).all(...params);

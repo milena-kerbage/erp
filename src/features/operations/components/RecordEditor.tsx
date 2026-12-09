@@ -26,6 +26,8 @@ export function RecordEditor({ resource, record, open, onClose, onSaved, relatio
   const [discount, setDiscount] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const isTask = resource === "agenda" && values.kind === "task";
+  const recordLabel = isTask ? "tarefa" : definition.singular;
   useEffect(() => {
     if (!open) return;
     const initial = Object.fromEntries(definition.fields.map((field) => {
@@ -63,7 +65,10 @@ export function RecordEditor({ resource, record, open, onClose, onSaved, relatio
         if (field.required && (raw === "" || raw === undefined)) throw new Error(`Preencha ${field.label.toLowerCase()}.`);
         payload[field.key] = field.kind === "datetime-local" && raw ? new Date(`${String(raw)}:00-03:00`).toISOString() : field.kind === "number" ? Number(raw) : field.kind === "checkbox" ? Boolean(raw) : String(raw ?? "").trim();
       }
-      if (resource === "agenda" && String(payload.endAt) <= String(payload.startAt)) throw new Error("O término deve ser posterior ao início do compromisso.");
+      if (resource === "agenda") {
+        if (isTask) payload.endAt = "";
+        else if (!payload.endAt || String(payload.endAt) <= String(payload.startAt)) throw new Error("Informe um término posterior ao início do compromisso.");
+      }
       if (resource === "financeiro" && payload.status === "paid" && !payload.paidAt) throw new Error("Informe a data da baixa para o lançamento liquidado.");
       if (resource === "orcamentos") {
         if (!items.length || items.some((item) => !item.description.trim() || !Number.isFinite(item.quantity) || item.quantity <= 0 || !Number.isFinite(item.unitPrice) || item.unitPrice < 0)) throw new Error("Preencha os itens com descrição, quantidade positiva e preço válido.");
@@ -74,17 +79,18 @@ export function RecordEditor({ resource, record, open, onClose, onSaved, relatio
     } catch (caught) { setError(requestError(caught)); }
     finally { setSaving(false); }
   }
-  return <Dialog open={open} onClose={() => { if (!saving) onClose(); }} title={`${record ? "Editar" : ["producao", "movimentacoes"].includes(resource) ? "Nova" : "Novo"} ${definition.singular}`} description={record ? "As alterações usam a revisão atual. Se outra pessoa editar a ficha, recarregue a lista antes de salvar novamente." : definition.description} width="52rem" footer={<Actions><Button variant="ghost" onClick={onClose} disabled={saving}>Cancelar</Button><Button type="submit" form={formId} loading={saving} disabled={Boolean(dependencyError)}>Salvar {definition.singular}</Button></Actions>}>
+  return <Dialog open={open} onClose={() => { if (!saving) onClose(); }} title={`${record ? "Editar" : isTask || ["producao", "movimentacoes"].includes(resource) ? "Nova" : "Novo"} ${recordLabel}`} description={record ? "As alterações usam a revisão atual. Se outra pessoa editar a ficha, recarregue a lista antes de salvar novamente." : definition.description} width="52rem" footer={<Actions><Button variant="ghost" onClick={onClose} disabled={saving}>Cancelar</Button><Button type="submit" form={formId} loading={saving} disabled={Boolean(dependencyError)}>Salvar {recordLabel}</Button></Actions>}>
     <Form id={formId} onSubmit={(event) => void submit(event)}>
       {dependencyError && <Notice role="alert">{dependencyError}</Notice>}
       <FieldGrid>{definition.fields.map((field) => {
+        if (isTask && field.key === "endAt") return null;
         const value = values[field.key] ?? "";
         if (field.kind === "relation" || field.kind === "select") {
           const choices = field.kind === "relation" ? relations[field.relation!].filter((item) => resource !== "pedidos" || field.relation !== "orcamentos" || item.record?.status === "accepted" || item.id === values.orcamentoId).map((item) => ({ value: item.id, label: item.label })) : field.options || [];
           return <Label key={field.key}>{field.label}{field.required && " *"}<NativeSelect value={String(value)} onChange={(event) => set(field.key, event.target.value)} required={field.required} disabled={saving}><option value="">{field.required ? "Selecione" : "Sem vínculo"}</option>{choices.map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}</NativeSelect>{field.hint && <Hint>{field.hint}</Hint>}{field.kind === "relation" && !choices.length && <Hint>Não há cadastros disponíveis. Cadastre o {field.relation === "leads" ? "cliente / lead" : "registro relacionado"} primeiro.</Hint>}</Label>;
         }
         if (field.kind === "checkbox") return <Label key={field.key}><span><input type="checkbox" checked={Boolean(value)} disabled={saving} onChange={(event) => set(field.key, event.target.checked)} /> {field.label}</span></Label>;
-        const common = { label: field.label, value: String(value), required: field.required, disabled: saving || (resource === "pedidos" && field.key === "total" && Boolean(values.orcamentoId)), onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set(field.key, field.kind === "number" ? event.target.value : event.target.value), hint: field.kind === "datetime-local" ? "Horário de Fortaleza / Brasília (UTC−3)." : field.hint };
+        const common = { label: isTask && field.key === "startAt" ? "Prazo" : field.label, value: String(value), required: field.required || field.key === "endAt", disabled: saving || (resource === "pedidos" && field.key === "total" && Boolean(values.orcamentoId)), onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set(field.key, event.target.value), hint: field.kind === "datetime-local" ? "Horário de Fortaleza / Brasília (UTC−3)." : field.hint };
         return field.kind === "textarea" ? <TextField key={field.key} {...common} multiline maxLength={4000} /> : <TextField key={field.key} {...common} type={field.kind || "text"} min={field.min} step={field.step} maxLength={field.kind === "text" || !field.kind ? 240 : undefined} />;
       })}</FieldGrid>
       {resource === "orcamentos" && <BudgetItems items={items} discount={discount} onChange={setItems} onDiscount={setDiscount} disabled={saving} />}

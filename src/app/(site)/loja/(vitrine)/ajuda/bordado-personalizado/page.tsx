@@ -26,8 +26,7 @@ export default function BordadoPersonalizado() {
             <strong>sem bordado</strong>.
           </li>
           <li>
-            Ao fazer o pedido, escreva o nome nas observações, se já tiver. O mesmo produto com e sem bordado entra como linhas diferentes na
-            sacola.
+            Se já tiver escolhido o nome, conte à equipe pelo WhatsApp.
           </li>
           <li>
             Na conversa pelo WhatsApp, a vendedora confirma o nome, a grafia, a posição e as cores do bordado antes de produzir.

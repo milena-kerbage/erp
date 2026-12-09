@@ -51,7 +51,7 @@ import {
   PRECO_BORDADO,
   type Paleta,
   type PecaCatalogo,
-  paletasDoTema,
+  listarPaletas,
   precoDoEscolhido,
   precoDoModulo,
   precoDoQuartinho,
@@ -600,16 +600,15 @@ function CabecalhoEtapa({ erro }: { erro?: string }) {
   );
 }
 
-// 1. Tema e paleta: o tema filtra as paletas (as do tema e as neutras); a paleta em bolinhas de 44/36
-// com as 3 cores; e, opcional, começar de um quartinho do ateliê.
+// O tema e a paleta de referência do conjunto são escolhas independentes.
 function EtapaTema() {
   const { quartinho, erros, mudar } = useMontador();
   const erro = erros.paleta;
   const [paletaEmFoco, setPaletaEmFoco] = useState<Paleta | null>(null);
-  const paletas = paletasDoTema(quartinho.tema);
+  const paletas = listarPaletas();
   const atual = buscarPaleta(quartinho.paleta);
   const mostrada = paletaEmFoco ?? atual;
-  const projetos = listarProjetos().filter((projeto) => !quartinho.tema || projeto.tema === quartinho.tema || projeto.tema === "neutro");
+  const projetos = listarProjetos();
 
   return (
     <section aria-labelledby="titulo-etapa" className={etapaSecao}>
@@ -628,11 +627,7 @@ function EtapaTema() {
                 key={tema.id}
                 type="button"
                 aria-pressed={quartinho.tema === tema.id}
-                onClick={() => {
-                  // Trocar o tema mantém a paleta se ela continua valendo para o novo tema.
-                  const continua = paletasDoTema(tema.id).some((paleta) => paleta.id === quartinho.paleta);
-                  mudar({ ...quartinho, tema: tema.id, paleta: continua ? quartinho.paleta : undefined }, `Tema: ${tema.rotulo}.`);
-                }}
+                onClick={() => mudar({ ...quartinho, tema: tema.id }, `Tema: ${tema.rotulo}.`)}
                 className={botaoOpcaoLargo}
               >
                 {tema.rotulo}
@@ -644,7 +639,7 @@ function EtapaTema() {
         <fieldset data-erro={(erro && quartinho.tema && !atual) || undefined} className={css({ minW: "0" })}>
           <legend className={cx(linhaRotulo, css({ float: "left", w: "full" }))}>
             <span data-erro={(erro && !atual) || undefined} className={rotulo}>
-              Paleta
+              Paleta do conjunto
             </span>
             {mostrada && <span className={valor}>{mostrada.nome}</span>}
           </legend>
@@ -668,7 +663,7 @@ function EtapaTema() {
             ))}
           </ul>
           <p className={css({ mt: "3", fontSize: "sm", lineHeight: "texto", color: "textoSuave" })}>
-            {mostrada ? mostrada.cores.map((cor) => cor.nome).join(" · ") : "Toque numa bolinha para ver as cores."}
+            {mostrada ? mostrada.cores.map((cor) => cor.nome).join(" · ") : "Escolha uma paleta de referência. Você pode combinar outras cores com o ateliê."}
           </p>
         </fieldset>
 

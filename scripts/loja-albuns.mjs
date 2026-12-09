@@ -1,5 +1,7 @@
 // Produtos catalogados dos álbuns do ateliê (Google Fotos): ativos e sem preço ("Sob consulta").
-// IDEMPOTENTE (src/lib/loja/gestao/albuns.ts). Rode depois de loja:segmentacoes.
+// Rode depois de loja:segmentacoes e das migrações de catálogo. Repetir a mesma lista não duplica fotos.
+// Para cadastrar foto em um produto existente, use slug e SKU do cadastro com anexarAExistente: true.
+// Inclua publicarRascunho: true para ativar um rascunho existente após completar o lote de fotos.
 //
 //   SQLite local:  DATABASE_URL= ALLOW_LOCAL_SQLITE=true MEDIA_STORAGE_DRIVER=database npm run loja:albuns -- --lista=<produtos.json> --fotos=<pasta>
 //   PostgreSQL:    npm run loja:albuns -- --lista=<produtos.json> --fotos=<pasta> --confirm=APLICAR-ALBUNS

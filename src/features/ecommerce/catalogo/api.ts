@@ -81,10 +81,10 @@ export function problemaDaFoto(arquivo: File): string | null {
 }
 
 /** POST multipart da foto (o erpRequest só manda JSON). Devolve as fotos e a revisão nova do produto. */
-export async function enviarFoto(produtoId: string, arquivo: File, revisao: number, alt = ""): Promise<RespostaImagensProduto> {
+export async function enviarFoto(produtoId: string, arquivo: File, revisao: number, alt = "", editada = false): Promise<RespostaImagensProduto> {
   const corpo = new FormData();
   // Reduz no navegador antes de enviar (src/lib/images/browser.ts); o limite de 3 MB vale para o que sai daqui.
-  const preparada = await prepareImageUpload(arquivo, "product");
+  const preparada = editada ? arquivo : await prepareImageUpload(arquivo, "product");
   if (preparada.size > LIMITES_FOTO.bytes) throw new ErpRequestError(`${arquivo.name}: mesmo reduzida, a foto passa de 3 MB. Diminua a resolução e envie de novo.`, 413, "FOTO_GRANDE");
   corpo.set("arquivo", preparada);
   corpo.set("revisao", String(revisao));

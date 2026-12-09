@@ -10,6 +10,7 @@
 
 import { DESCONTO_PIX_PERCENTUAL, MAX_PARCELAS, PRODUCAO_ENCOMENDA, PRODUCAO_PRONTA, textoPrazo } from "../carrinho/totais.ts";
 import { PRAZO_PRODUCAO as PRAZO_PROJETOS } from "../casas/catalogo.ts";
+import { AVISO_PRAZO } from "../catalogo/personalizacao.ts";
 
 export type TemaAjuda = {
   slug: string;
@@ -24,9 +25,9 @@ export const TEMAS_AJUDA: TemaAjuda[] = [
   {
     slug: "como-fazer-pedido",
     titulo: "Como fazer seu pedido",
-    resumo: "Monte a sacola e envie o pedido pelo WhatsApp: uma vendedora confirma tudo com você.",
+    resumo: "Conheça as peças do catálogo e combine os detalhes do pedido pelo WhatsApp.",
     descricao:
-      "Passo a passo para pedir no Ateliê Milena Kerbage: monte a sacola no site e envie o pedido pelo WhatsApp, onde uma vendedora confirma valores, bordado, frete, prazo e pagamento.",
+      "Como pedir no Ateliê Milena Kerbage pelo WhatsApp, onde a equipe confirma preço, bordado, frete, prazo e pagamento.",
   },
   {
     slug: "entregas",
@@ -51,10 +52,10 @@ export const TEMAS_AJUDA: TemaAjuda[] = [
   },
   {
     slug: "tecidos-e-cuidados",
-    titulo: "Cuidados com as peças",
-    resumo: "Como lavar, secar e passar cada tecido para as peças durarem mais.",
+    titulo: "Tecidos e cuidados",
+    resumo: "Como lavar as peças de algodão, cuidar de manchas e passar o enxoval.",
     descricao:
-      "Cuidados de lavagem, secagem e passadoria por tecido das peças do Ateliê Milena Kerbage: algodão, linho, tricô, crochê, voal e peças bordadas, mais dicas de sono seguro.",
+      "Cuidados para lavar, cuidar de manchas e passar as peças de algodão do Ateliê Milena Kerbage.",
   },
   {
     slug: "perguntas-frequentes",
@@ -89,8 +90,8 @@ export const PERGUNTAS: Pergunta[] = [
     tema: "como-fazer-pedido",
     pergunta: "Como faço um pedido?",
     resposta:
-      "Escolha as peças e coloque na sacola. Na sacola, toque em Fazer pedido pelo WhatsApp, informe seu nome e WhatsApp e envie a mensagem que abre pronta. Uma vendedora do ateliê responde por lá e confirma valores, bordado, frete, prazo e pagamento.",
-    link: { rotulo: "Ver a sacola", href: "/carrinho" },
+      "Abra a peça de que você gostou e toque em Consultar pelo WhatsApp. A equipe confirma opções, valores, bordado, frete, prazo e pagamento na conversa.",
+    link: { rotulo: "Ver o catálogo", href: "/kit-berco" },
   },
   {
     id: "pagar-no-site",
@@ -117,14 +118,14 @@ export const PERGUNTAS: Pergunta[] = [
     tema: "como-fazer-pedido",
     pergunta: "Como uso um cupom de desconto?",
     resposta:
-      "Na sacola, abra Cupom de desconto e digite o código. O cupom vai junto na mensagem do pedido e a vendedora confere as regras dele na conversa.",
+      "Informe o código à equipe pelo WhatsApp. A equipe confere as condições do cupom na conversa.",
   },
   {
     id: "conta-cadastro",
     tema: "como-fazer-pedido",
     pergunta: "Preciso criar conta ou fazer login?",
     resposta:
-      "Não. A loja não tem cadastro. Seus favoritos e os pedidos que você enviou ficam salvos no próprio aparelho, em Minha conta, e podem ser reenviados pelo WhatsApp quando quiser.",
+      "Você pode consultar e comprar com a equipe pelo WhatsApp. A conta do site permite consultar seus dados e pedidos antigos registrados na loja.",
     link: { rotulo: "Abrir Minha conta", href: "/conta" },
   },
   {
@@ -132,8 +133,7 @@ export const PERGUNTAS: Pergunta[] = [
     tema: "como-fazer-pedido",
     pergunta: "Como acompanho meu pedido?",
     resposta:
-      "Pela conversa com a vendedora no WhatsApp, onde ela informa a produção, o envio e o código de rastreio, quando houver. Em Minha conta você revê o que enviou e pode reenviar a mensagem.",
-    link: { rotulo: "Ver pedidos enviados", href: "/conta/pedidos" },
+      "Pela conversa com a vendedora no WhatsApp, onde ela informa a produção, o envio e o código de rastreio, quando houver.",
   },
   // Entregas
   {
@@ -154,13 +154,13 @@ export const PERGUNTAS: Pergunta[] = [
     tema: "entregas",
     pergunta: "Posso retirar no ateliê?",
     resposta:
-      "Pode. No pedido, marque Prefiro retirar no ateliê, em Fortaleza. A vendedora avisa quando as peças estiverem prontas e combina o dia e o horário da retirada.",
+      "Pode. Informe pelo WhatsApp que prefere retirar no ateliê, em Fortaleza. A equipe avisa quando as peças estiverem prontas e combina a retirada com você.",
   },
   {
     id: "prazo-producao",
     tema: "entregas",
     pergunta: "Qual é o prazo de produção?",
-    resposta: `Peças a pronta entrega saem do ateliê em até ${PRONTA}. Peças sob encomenda, costuradas e bordadas para você, levam de ${ENCOMENDA}. Projetos de quartinho completos levam de ${PRAZO_PROJETOS}. Depois vem o prazo do frete.`,
+    resposta: `As referências de produção são de até ${PRONTA} para pronta entrega, ${ENCOMENDA} para encomendas e ${PRAZO_PROJETOS} para projetos completos. Depois vem o prazo do frete. ${AVISO_PRAZO}`,
   },
   {
     id: "pedido-misto",
@@ -174,7 +174,7 @@ export const PERGUNTAS: Pergunta[] = [
     tema: "entregas",
     pergunta: "Com quanto tempo de antecedência devo encomendar?",
     resposta:
-      "Para peças sob encomenda e quartinhos personalizados, peça com folga em relação à data prevista do parto e informe essa data nas observações do pedido. A vendedora confirma se o prazo atende.",
+      "Informe pelo WhatsApp a data prevista do parto. Com ela e a agenda de produção, a equipe consegue confirmar uma previsão e combinar as etapas com você.",
   },
   // Trocas
   {
@@ -211,7 +211,7 @@ export const PERGUNTAS: Pergunta[] = [
     tema: "bordado-personalizado",
     pergunta: "Como escolho o bordado com o nome?",
     resposta:
-      "Nas peças que aceitam bordado, escolha com bordado ou sem bordado na página do produto. O nome, a grafia e os detalhes são confirmados com a vendedora pelo WhatsApp. Se já tiver o nome, escreva nas observações do pedido.",
+      "Nas peças com bordado, indique sua preferência na página do produto ou diretamente pelo WhatsApp. Confirme o nome e os detalhes com a equipe antes da produção.",
   },
   {
     id: "bordado-custa",
@@ -233,7 +233,7 @@ export const PERGUNTAS: Pergunta[] = [
     tema: "tecidos-e-cuidados",
     pergunta: "Preciso lavar as peças antes de usar?",
     resposta:
-      "É recomendado lavar o enxoval antes do primeiro uso, com sabão neutro e sem amaciante perfumado, seguindo os cuidados de cada tecido.",
+      "Lave antes do primeiro uso com sabão neutro e sem amaciante. Para peças de algodão, siga as orientações de lavagem delicada e confira a etiqueta.",
   },
   {
     id: "passar-bordado",
@@ -261,8 +261,7 @@ export const PERGUNTAS: Pergunta[] = [
     tema: "perguntas-frequentes",
     pergunta: "Preciso criar conta para fazer o pedido?",
     resposta:
-      "Sim, e leva menos de um minuto: nome, WhatsApp, e-mail e senha, ali mesmo na tela do pedido. Com a conta você acompanha os pedidos em qualquer aparelho e ganha 5% OFF na primeira compra (um cupom por pedido; o 5% OFF no Pix é combinado à parte, com a vendedora).",
-    link: { rotulo: "Criar conta", href: "/conta/cadastro" },
+      "Você pode consultar as peças diretamente com o ateliê pelo WhatsApp. Use a conta se quiser ver seus dados ou o histórico de pedidos antigos registrados no site.",
   },
   {
     id: "esqueci-senha",
@@ -277,7 +276,7 @@ export const PERGUNTAS: Pergunta[] = [
     tema: "perguntas-frequentes",
     pergunta: "Por que meus favoritos não aparecem em outro aparelho?",
     resposta:
-      "Os pedidos ficam na sua conta, em qualquer aparelho. Já os favoritos e a sacola ficam salvos no navegador em que você usou a loja: se limpar os dados do navegador, essas listas são apagadas.",
+      "Pedidos antigos registrados com a conta ficam disponíveis depois do login. Os favoritos ficam no navegador em que você usou a loja.",
     link: { rotulo: "Abrir Minha conta", href: "/conta" },
   },
   {

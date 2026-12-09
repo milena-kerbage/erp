@@ -45,7 +45,7 @@ export function VitrineSugestoes({
 }) {
   if (produtos.length === 0) return null;
   return (
-    <section aria-labelledby={id} className={css({ mt: { base: "14", lg: "16" } })}>
+    <section aria-labelledby={id} className={css({ mt: { base: "6", lg: "10" } })}>
       <h2 id={id} className={cx(tituloVitrine, recuo && comRecuo)}>
         {titulo}
       </h2>

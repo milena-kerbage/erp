@@ -4,6 +4,7 @@ import { join, normalize } from "node:path";
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
 import { arquivoDaImagem } from "@/lib/loja/gestao/imagens";
+import { tratarFotoCatalogo } from "@/lib/loja/gestao/tratamentoFoto";
 import { type DadosMidia, FORMATOS, type Formato, renderizarMidia } from "./modelos";
 
 // JPEG: as redes aceitam com segurança e fica ~5x menor que o PNG do ImageResponse.
@@ -55,7 +56,10 @@ export async function fotoParaModelo(src: string | undefined, origem: string, la
   if (!src) return undefined;
   try {
     const cadastro = /^\/api\/catalogo\/imagem\/([A-Za-z0-9_-]{1,80})(?:\?|$)/.exec(src);
-    if (cadastro) return await paraDataUri((await arquivoDaImagem(cadastro[1], "grande", true)).conteudo, lado);
+    if (cadastro) {
+      const foto = await arquivoDaImagem(cadastro[1], "grande", true);
+      return await paraDataUri(await tratarFotoCatalogo(foto.conteudo), lado);
+    }
     // Arquivos do deploy (/vitrine/**): direto do disco quando existir (desenvolvimento); na Vercel, pela URL.
     if (src.startsWith("/vitrine/") && !src.includes("..")) {
       const arquivo = await readFile(join(/* turbopackIgnore: true */ process.cwd(), "public", normalize(src.split("?")[0]))).catch(() => null);

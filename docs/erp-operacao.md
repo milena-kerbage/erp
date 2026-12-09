@@ -12,7 +12,7 @@ Os perfis operacionais são administrador (`admin`), gestor (`manager`) e membro
 
 | Página | Uso | API principal |
 | --- | --- | --- |
-| `/agenda` | Provas, visitas, entregas e compromissos | `/api/erp/records/agenda` |
+| `/agenda` | Calendário de tarefas, provas, visitas e entregas | `/api/erp/records/agenda` |
 | `/orcamentos` | Itens, desconto, validade e acompanhamento | `/api/erp/records/orcamentos` |
 | `/pedidos` | Todos os pedidos ativos ou arquivados | `/api/erp/records/pedidos` |
 | `/pedidos/em-andamento` | Pedidos ainda não entregues ou cancelados | `/api/erp/records/pedidos` |
@@ -54,9 +54,13 @@ As relações com cliente, pedido, orçamento e material são selecionadas entre
 
 O término precisa ser posterior ao início. A ordenação da agenda utiliza o início do compromisso. A agenda interna não cria eventos no Google Agenda e não envia lembretes externos automaticamente.
 
+Para planejar tarefas, selecione o dia no calendário mensal e use **Nova tarefa neste dia**. Informe descrição, prazo e responsável. O vínculo com uma oportunidade é opcional. Use **Concluir tarefa** quando ela estiver pronta. A opção **Lista** permite ver o conjunto dos registros carregados e filtrados.
+
 ## Orçamentos
 
 Cada orçamento relaciona uma cliente e possui título, validade, situação, condições e itens. Cada item identifica uma peça ou serviço, quantidade e valor unitário. É possível adicionar e remover itens; o orçamento deve conservar pelo menos um e aceita até 100 itens.
+
+Na ficha de uma oportunidade, o menu de ações inclui **Criar orçamento**. O formulário abre com a cliente vinculada e permite salvar um rascunho para continuar em **Orçamentos**.
 
 A tela apresenta subtotal, desconto e total previsto. O servidor valida os itens, arredonda o total de cada linha para centavos e calcula o total definitivo. O consumidor da API não define um total arbitrário para o orçamento. Um desconto não pode exceder o subtotal.
 

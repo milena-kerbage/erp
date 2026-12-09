@@ -42,7 +42,7 @@ export default function Indique() {
         <h2 id="como-funciona">Como funciona</h2>
         <ol>
           <li>Você manda o link da loja para uma amiga, uma irmã ou quem estiver montando o enxoval.</li>
-          <li>Ela conhece as peças, monta a sacola e faz o pedido pelo WhatsApp, com uma vendedora do ateliê.</li>
+          <li>Ela conhece as peças no catálogo e combina o pedido com a equipe pelo WhatsApp.</li>
           <li>Se quiser, ela pode contar na conversa que chegou por indicação sua: a gente adora saber como cada família nos conheceu.</li>
         </ol>
         <p>Não tem cadastro, código nem programa de pontos: indicar é só compartilhar.</p>

@@ -343,7 +343,7 @@ const tituloAvaliacoes = css({
   color: "escuro",
 });
 
-const secao = css({ px: { base: "3", md: "5", desktop: "6" }, my: { base: "16", desktop: "24" }, scrollMarginTop: "20" });
+const secao = css({ px: { base: "4", md: "5", desktop: "6" }, my: { base: "8", desktop: "12" }, scrollMarginTop: "20" });
 
 const topo = css({
   display: "flex",

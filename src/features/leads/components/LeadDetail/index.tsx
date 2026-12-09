@@ -2,15 +2,17 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { notFound, useRouter } from "next/navigation";
-import { ArrowRightIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, ClipboardTextIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
+import { MenuItem } from "@/components/ui/Menu";
 import { PageTitle } from "@/components/layout/Header/HeaderActions";
 import { startNavigationProgress } from "@/components/layout/NavigationProgress";
 import type { ComposerHandle } from "@/components/ui/Chat/Composer";
 import { useDockActionsRegistration, type DockActions } from "@/lib/dock";
 import { useIsMobile } from "@/lib/useMediaQuery";
 import { useFunnels, useWorkspace } from "@/features/settings/store";
+import { RecordEditor } from "@/features/operations/components/RecordEditor";
 import { composerAttachments, useLeads } from "../../store";
 import { ConversaDaOportunidade, telefoneWhatsAppDoLead } from "@/features/whatsapp/conversas/ConversaDaOportunidade";
 import { LeadChat } from "./LeadChat";
@@ -29,6 +31,8 @@ export function LeadDetail({ leadId }: { leadId: string }) {
   const mobile = useIsMobile();
   const [archiving, setArchiving] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
+  const [quoteOpen, setQuoteOpen] = useState(false);
+  const [quoteSaved, setQuoteSaved] = useState(false);
   const [requested,setRequested]=useState<string|null>(null);
   const [pane, setPane] = useState<Pane>("info");
   // A conversa da oportunidade é a do WhatsApp; as notas do CRM (ex.: pedido feito na loja) ficam na aba ao lado.
@@ -68,6 +72,7 @@ export function LeadDetail({ leadId }: { leadId: string }) {
   const knownTags = useMemo(() => [...new Set(leads.flatMap((item) => item.tags))], [leads]);
 
   const lead = leads.find((item) => item.id === leadId);
+  const quoteInitialValues = useMemo(() => ({ leadId, title: lead ? `Orçamento · ${lead.name}` : "" }), [leadId, lead?.name]);
   const leadDetails = details[leadId];
   const funnel = findFunnel(lead?.funnelId);
   const stageIndex = lead ? funnel.stages.findIndex((stage) => stage.id === lead.stage) : -1;
@@ -155,6 +160,13 @@ export function LeadDetail({ leadId }: { leadId: string }) {
       </PaneSwitch>
 
       <Dialog open={confirmArchive} onClose={() => setConfirmArchive(false)} title="Arquivar oportunidade?" description="A oportunidade sai do quadro ativo. O histórico continua armazenado e poderá ser recuperado pela API." footer={<><Button variant="ghost" onClick={() => setConfirmArchive(false)}>Cancelar</Button><Button variant="danger" loading={archiving} onClick={async () => { setArchiving(true); try { if (await archiveLead(lead.id)) close(); } finally { setArchiving(false); } }}>Arquivar</Button></>} />
+      <RecordEditor resource="orcamentos" record={null} open={quoteOpen}
+        onClose={() => setQuoteOpen(false)} onSaved={async () => setQuoteSaved(true)}
+        relations={{ leads: [{ id: lead.id, label: lead.name }], pedidos: [], orcamentos: [], materiais: [] }}
+        initialValues={quoteInitialValues} />
+      <Dialog open={quoteSaved} onClose={() => setQuoteSaved(false)} title="Orçamento salvo"
+        description="O rascunho está vinculado à oportunidade. Você pode consultar o valor e continuar a edição em Orçamentos."
+        footer={<><Button variant="ghost" onClick={() => setQuoteSaved(false)}>Fechar</Button><Button href="/orcamentos">Abrir orçamentos</Button></>} />
       <Aside aria-label="Dados da oportunidade" data-pane-id="info">
         <LeadProfile
           lead={lead}
@@ -168,6 +180,7 @@ export function LeadDetail({ leadId }: { leadId: string }) {
           onAddFiles={(files) => addAttachments(lead.id, files, teamMember.name)}
           onRemoveFile={(id) => removeAttachment(lead.id, id)}
           onArchive={() => setConfirmArchive(true)}
+          menuItems={<MenuItem icon={ClipboardTextIcon} onSelect={() => setQuoteOpen(true)}>Criar orçamento</MenuItem>}
         />
       </Aside>
 

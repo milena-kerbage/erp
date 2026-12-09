@@ -1,6 +1,6 @@
 import { api } from '@/lib/whatsapp/server';
 import { errorResponse, jsonBody, noStore } from '@/lib/whatsapp/server';
-import { leadDoTelefone, salvarNaFicha } from '@/lib/whatsapp/ficha';
+import { criarLeadDaConversa, leadDoTelefone, salvarNaFicha } from '@/lib/whatsapp/ficha';
 import { requireErpActor } from '@/lib/erp/server';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -10,6 +10,7 @@ export async function POST(request: Request) {
   try {
     const actor = await requireErpActor(request, { mutation: true });
     const corpo = await jsonBody(request);
+    if (corpo.action === 'createLead') return Response.json({ lead: await criarLeadDaConversa(corpo.phone, actor) }, { headers: noStore });
     return Response.json({ attachment: await salvarNaFicha(corpo.messageId, corpo.leadId, actor) }, { headers: noStore });
   } catch (error) {
     if (error instanceof Error && 'status' in error && typeof error.status === 'number' && error.status >= 400 && error.status < 500) return Response.json({ error: error.message }, { status: error.status, headers: noStore });

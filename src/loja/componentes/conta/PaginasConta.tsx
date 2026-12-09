@@ -61,7 +61,7 @@ export function PaginaAcesso({ inicial }: { inicial: Modo }) {
           <AcessoConta inicial={inicial} aoConcluir={() => roteador.push(destinoDepois())} />
         )}
       </section>
-      <ConviteCupom>O cupom é exclusivo da sua conta, de uso único, e entra sozinho na sacola. Não acumula com outros cupons.</ConviteCupom>
+      <ConviteCupom>O cupom é exclusivo da sua conta e de uso único. Informe o código à equipe pelo WhatsApp.</ConviteCupom>
     </div>
   );
 }

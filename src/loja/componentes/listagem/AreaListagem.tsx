@@ -11,6 +11,7 @@ import { Gaveta } from "@/loja/componentes/layout/cabecalho/Gaveta";
 import { contarFacetas, type Faceta, filtrar, type ItemListavel, ORDENACOES } from "@/loja/lib/catalogo/listagem";
 import { type Contexto, montarUrl } from "@/loja/lib/catalogo/urlsListagem";
 import { ORDEM_PADRAO } from "@/loja/lib/seo/urls";
+import { rotuloPara } from "@/loja/lib/catalogo/personalizacao";
 
 // Densidade da grade: "grande" (1 coluna, só no celular), "padrao" (2 no celular e no tablet, 3 no
 // desktop) e "pequena" (3 no celular e no tablet, 4 no desktop). Chave própria: a área Projetos guarda
@@ -18,16 +19,8 @@ import { ORDEM_PADRAO } from "@/loja/lib/seo/urls";
 type Densidade = "grande" | "padrao" | "pequena";
 const CHAVE_DENSIDADE = "mk_densidade_listagem";
 
-// Facetas mostradas como ladrilhos (o "Size" da Lululemon) e cores com bolinha (tons dos tecidos).
+// Tamanhos e público usam ladrilhos na gaveta.
 const COMO_LADRILHO = new Set(["tamanho", "para"]);
-const CORES: Record<string, string> = {
-  branco: "#FFFFFF",
-  cru: "#EFE6D6",
-  rose: "#E9C6C0",
-  "azul-bebe": "#C9DCEB",
-  "verde-salvia": "#A9B79A",
-  cinza: "#C8C9C4",
-};
 
 // Área da listagem no modelo da Lululemon: filtros ativos em pílulas, a grade (children) e a barra
 // flutuante embaixo ao centro ("Visualização" grande/pequena + filtros com contador), que abre a
@@ -270,7 +263,7 @@ export function AreaListagem({
             </details>
 
             {facetasSelecao
-              .filter((faceta) => faceta.chave !== "retirada")
+              .filter((faceta) => faceta.chave !== "retirada" && faceta.chave !== "cor")
               .map((faceta) => (
                 <details key={faceta.chave} open={(selecao[faceta.chave]?.length ?? 0) > 0} className={sanfona}>
                   <summary className={tituloSanfona}>
@@ -325,7 +318,7 @@ function OpcoesFaceta({
             onClick={() => aoAlternar(opcao.valor)}
             className={ladrilho}
           >
-            {opcao.rotulo}
+            {faceta.chave === "para" ? (rotuloPara(opcao.valor) ?? opcao.rotulo) : opcao.rotulo}
           </button>
         ))}
       </div>
@@ -336,9 +329,6 @@ function OpcoesFaceta({
       {faceta.opcoes.map((opcao) => (
         <label key={opcao.valor} className={linhaOpcao}>
           <input type="checkbox" checked={selecionados.includes(opcao.valor)} onChange={() => aoAlternar(opcao.valor)} className={caixa} />
-          {faceta.chave === "cor" && (
-            <span aria-hidden className={bolinha} style={{ background: CORES[opcao.valor] ?? "var(--colors-placeholder-forte)" }} />
-          )}
           <span className={css({ flex: "1" })}>{opcao.rotulo}</span>
           <span className={css({ fontSize: "sm", color: "textoSuave" })}>{opcao.total}</span>
         </label>
@@ -353,10 +343,8 @@ function chipsAtivos(filtros: Record<string, string[]>, facetas: Faceta[]): Chip
   const chips: Chip[] = [];
   for (const [chave, valores] of Object.entries(filtros)) {
     for (const valor of valores) {
-      const rotulo =
-        chave === "retirada"
-          ? "Retirar no ateliê"
-          : (facetas.find((faceta) => faceta.chave === chave)?.opcoes.find((opcao) => opcao.valor === valor)?.rotulo ?? valor);
+      const rotuloCatalogo = facetas.find((faceta) => faceta.chave === chave)?.opcoes.find((opcao) => opcao.valor === valor)?.rotulo ?? valor;
+      const rotulo = chave === "retirada" ? "Retirar no ateliê" : chave === "para" ? (rotuloPara(valor) ?? rotuloCatalogo) : rotuloCatalogo;
       chips.push({ chave, valor, rotulo });
     }
   }
@@ -485,7 +473,6 @@ const linhaOpcao = css({ display: "flex", alignItems: "center", gap: "3", fontSi
 const caixa = css({ w: "5", h: "5", accentColor: "[#050505]", cursor: "pointer" });
 const radio = cx(caixa);
 
-const bolinha = css({ w: "5", h: "5", borderRadius: "full", borderWidth: "1px", borderColor: "borda", flexShrink: "0" });
 
 // Ladrilhos com borda (o "Size" da Lululemon); marcado em preto.
 const ladrilho = css({

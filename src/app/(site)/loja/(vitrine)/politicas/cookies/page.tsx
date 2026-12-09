@@ -52,7 +52,7 @@ const OPCIONAIS: Linha[] = [
 ];
 
 const ARMAZENAMENTO: Linha[] = [
-  { nome: "mk_carrinho", finalidade: "Peças da sacola.", duracao: "Até você apagar" },
+  { nome: "mk_carrinho", finalidade: "Peças salvas na sacola em versões anteriores da loja.", duracao: "Até você apagar" },
   { nome: "mk_favoritos", finalidade: "Peças salvas nos favoritos.", duracao: "Até você apagar" },
   { nome: "mk_compra", finalidade: "Preferências do pedido: entrega ou retirada e cupom.", duracao: "Até você apagar" },
   {
@@ -79,8 +79,7 @@ export default function Cookies() {
         <p className={css({ fontSize: "sm", color: "textoSuave" })}>Atualizada em {ATUALIZACAO_POLITICAS}.</p>
         <p>
           Cookies são pequenos arquivos que o site grava no seu navegador. A loja também usa o armazenamento local do navegador
-          (localStorage), que funciona de forma parecida e fica no aparelho (a única exceção é a sacola de quem entrou na conta, veja
-          abaixo). Não há cookies de outras empresas sem a sua autorização.
+          (localStorage), que funciona de forma parecida e fica no aparelho. Não há cookies de outras empresas sem a sua autorização.
         </p>
 
         <h2 id="necessarios">Necessários</h2>
@@ -99,9 +98,8 @@ export default function Cookies() {
       <div className={depoisDaTabela}>
         <h2 id="armazenamento">Armazenamento no seu aparelho</h2>
         <p>
-          Ficam no seu navegador. É assim que a loja lembra a sua sacola, os seus favoritos e os pedidos que você enviou, sem precisar
-          de login. Com a conta aberta, uma cópia da sacola vai também para a sua conta no ateliê (veja a{" "}
-          <Link href="/politicas/privacidade#conta">Política de privacidade</Link>); sem login, nada sai do aparelho.
+          No navegador podem ficar seus favoritos e registros de pedidos ou da sacola de versões anteriores da loja. Consulte a{" "}
+          <Link href="/politicas/privacidade#conta">Política de privacidade</Link> para saber como são tratados os dados da sua conta.
         </p>
       </div>
       <Tabela linhas={ARMAZENAMENTO} rotulo="Dados guardados no navegador" />
@@ -112,10 +110,9 @@ export default function Cookies() {
           <li>
             Em <Link href="/conta">Minha conta</Link>, remova favoritos e apague o histórico de pedidos enviados.
           </li>
-          <li>Na sacola, remova as peças uma a uma.</li>
           <li>
-            Para apagar tudo de uma vez, limpe os cookies e os dados do site ateliemilenakerbage.com.br nas configurações do seu navegador.
-            A sacola, os favoritos e o histórico serão perdidos.
+            Para apagar também os registros da sacola antiga, limpe os cookies e os dados do site ateliemilenakerbage.com.br nas configurações
+            do navegador. Isso apaga os favoritos e o histórico local deste aparelho.
           </li>
         </ul>
         <p>

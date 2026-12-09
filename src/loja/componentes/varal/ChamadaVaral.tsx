@@ -56,7 +56,7 @@ export function ChamadaVaral({ contexto = "inicio", className }: { contexto?: "i
         {meu ? (
           <>
             <strong>Seu mimo do varal: {meu.premio}</strong>
-            <small>O cupom {meu.codigo} já está guardado para a sua sacola.</small>
+            <small>O cupom {meu.codigo} está disponível para consultar com a equipe pelo WhatsApp.</small>
           </>
         ) : contexto === "sacola" ? (
           <>

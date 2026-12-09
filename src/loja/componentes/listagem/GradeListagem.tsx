@@ -90,7 +90,7 @@ function dadosDoCard(produto: Produto): DadosCard {
     selo: produto.selo,
     tecido: tecidoDoCard(produto),
     cores: coresDe(produto),
-    fotos: fotosDoProduto(produto).slice(0, 4),
+    fotos: fotosDoProduto(produto),
   };
 }
 

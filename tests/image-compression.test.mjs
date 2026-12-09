@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import {compressImage,IMAGE_PROFILES,requestedImageFormat} from '../src/lib/storage/images.ts';
+import {tratarFotoCatalogo} from '../src/lib/loja/gestao/tratamentoFoto.ts';
 async function original(){const width=1800,height=1200,raw=Buffer.alloc(width*height*3);for(let y=0;y<height;y++)for(let x=0;x<width;x++){const i=(y*width+x)*3;raw[i]=(x*13+y*7)%256;raw[i+1]=(x*3+y*11)%256;raw[i+2]=(x^y)%256;}return sharp(raw,{raw:{width,height,channels:3}}).jpeg({quality:95}).withMetadata({orientation:6,exif:{IFD0:{Artist:'Dados pessoais que devem sair'}}}).toBuffer();}
 
 test('produto preserva mais detalhe e avaliação usa compressão mais forte em WebP e AVIF',async()=>{
@@ -22,4 +23,26 @@ test('limites e conteúdo inválido são recusados sem encodar',async()=>{
 test('negociação respeita q=0, formato explícito e fallback WebP',()=>{
  const request=(query,accept)=>new Request('https://loja.example/image'+query,{headers:{accept}});
  assert.equal(requestedImageFormat(request('','image/avif,image/webp')),'avif');assert.equal(requestedImageFormat(request('','image/avif;q=0,image/webp')),'webp');assert.equal(requestedImageFormat(request('?formato=webp','image/avif')),'webp');assert.equal(requestedImageFormat(request('?formato=avif','*/*')),'avif');assert.equal(requestedImageFormat(request('','*/*')),'webp');
+});
+
+test('tratamento de catálogo clareia meios-tons e preserva dimensões, transparência e altas luzes', async () => {
+ const width = 90, height = 40, channels = 4;
+ const pixels = Buffer.alloc(width * height * channels);
+ for (let i = 0; i < width * height; i++) {
+  const x = i % width;
+  const tom = x < 30 ? 92 : x < 60 ? 224 : 252;
+  pixels.fill(tom, i * channels, i * channels + 3);
+  pixels[i * channels + 3] = x < 30 ? 149 : 255;
+ }
+ const fonte = await sharp(pixels, { raw: { width, height, channels } }).png().toBuffer();
+ const tratada = await tratarFotoCatalogo(fonte);
+ const { data, info } = await sharp(tratada).raw().toBuffer({ resolveWithObject: true });
+ const meioTom = 10 * channels, altaLuz = 80 * channels;
+ assert.equal(info.width, width);
+ assert.equal(info.height, height);
+ assert.equal(info.channels, channels);
+ assert.ok(data[meioTom] > pixels[meioTom]);
+ assert.equal(data[meioTom + 3], 149);
+ assert.ok(data[altaLuz] < 255);
+ assert.equal((await sharp(await tratarFotoCatalogo(fonte, 'avif')).metadata()).compression, 'av1');
 });

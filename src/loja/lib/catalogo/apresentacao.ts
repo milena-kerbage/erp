@@ -1,6 +1,6 @@
 import { semOcultos } from "@/loja/lib/modulos";
 import {
-  SLIDES, PAR_EDITORIAL, NOVIDADES, POR_COR, QUARTO, ENXOVAL,
+  SLIDES, PAR_EDITORIAL, NOVIDADES, QUARTO, ENXOVAL,
   FEATURE_PROJETOS, FEATURE_MATERNIDADE, FEATURE_BORDADO,
   type CardGrade, type Feature, type Grade,
 } from "@/loja/componentes/inicio/conteudo";
@@ -59,7 +59,7 @@ export function homeComFotos(catalogo: CatalogoLoja) {
       midia: slide.midia.src ? slide.midia : { ...slide.midia, ...(slide.id === "edicao-do-mes" ? edicao.blocos[0]?.midia : slide.id === "projetos" ? quarto : fotoDoDestino(catalogo, slide.acoes[0]?.href ?? "")) },
     })).filter(slide => !temFotos || slide.midia.src),
     editorial: PAR_EDITORIAL.map(item => ({ ...item, midia: item.midia.src ? item.midia : { ...item.midia, ...fotoDoDestino(catalogo, item.acao.href) } })),
-    novidades: gradeSemOcultos(novidades), porCor: gradeSemOcultos(completarGrade(POR_COR)), quarto: gradeSemOcultos(porQuarto.abas.some(a => a.rotulo === "Por peça") ? porQuarto : temas),
+    novidades: gradeSemOcultos(novidades), quarto: gradeSemOcultos(porQuarto.abas.some(a => a.rotulo === "Por peça") ? porQuarto : temas),
     enxoval: gradeSemOcultos(produtosDoDestino(catalogo, "/enxoval").length || !temFotos ? enxoval : acabamentos),
     projetos: comFoto(FEATURE_PROJETOS, quarto), maternidade,
     bordado: comFoto(FEATURE_BORDADO, bordado),

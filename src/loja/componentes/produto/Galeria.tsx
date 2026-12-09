@@ -19,7 +19,7 @@ import { Visualizador } from "./Visualizador";
 // Movimento (lululemon-animacoes-edicao.md §1): as fotos entram com fade ao abrir o produto (e a foto
 // real, de novo, quando carrega); a troca de slide é rolagem suave com snap; a barra de progresso
 // acompanha a rolagem continuamente (posição = scrollLeft / máximo), sem esperar o snap.
-export function Galeria({ nome, fotos, temComplementos }: { nome: string; fotos: FotoGaleria[]; temComplementos: boolean }) {
+export function Galeria({ nome, fotos, temComplementos = false, compacta = false }: { nome: string; fotos: FotoGaleria[]; temComplementos?: boolean; compacta?: boolean }) {
   const trilho = useRef<HTMLUListElement>(null);
   const barra = useRef<HTMLSpanElement>(null);
   const [atual, setAtual] = useState(0);
@@ -58,14 +58,14 @@ export function Galeria({ nome, fotos, temComplementos }: { nome: string; fotos:
   }
 
   return (
-    <section aria-label={`Fotos de ${nome}`} className={secao}>
+    <section aria-label={`Fotos de ${nome}`} className={compacta ? secaoCompacta : secao}>
       <a href="#painel-compra" className={pular}>
         Pular galeria
       </a>
-      <div className={moldura}>
-        <ul ref={trilho} onScroll={medir} className={trilhoGaleria}>
+      <div className={compacta ? molduraCompacta : moldura}>
+        <ul ref={trilho} onScroll={medir} className={cx(trilhoGaleria, compacta && trilhoCompacto)}>
           {fotos.map((foto, indice) => (
-            <li key={`${foto.tom}-${indice}`} className={slide}>
+            <li key={`${foto.tom}-${indice}`} className={cx(slide, compacta && slideCompacto)}>
               <button
                 type="button"
                 onClick={() => setAberto(indice)}
@@ -75,9 +75,9 @@ export function Galeria({ nome, fotos, temComplementos }: { nome: string; fotos:
                 <FotoSlide
                   foto={foto}
                   tingir
-                  sizes="(min-width: 992px) 44vw, (min-width: 768px) 50vw, 100vw"
+                  sizes={compacta ? "(min-width: 1280px) 690px, (min-width: 992px) 54vw, 100vw" : "(min-width: 992px) 44vw, (min-width: 768px) 50vw, 100vw"}
                   preload={indice === 0}
-                  className={quadro}
+                  className={cx(quadro, compacta && quadroCompacto)}
                 />
               </button>
             </li>
@@ -89,21 +89,21 @@ export function Galeria({ nome, fotos, temComplementos }: { nome: string; fotos:
           <ArrowsOut size={20} aria-hidden />
         </button>
 
-        <div className={controles}>
+        <div className={cx(controles, compacta && controlesCompactos)}>
           {temComplementos && (
             <a href="#complete-o-enxoval" aria-label="Complete o enxoval: ver as peças que combinam" className={cx(controleClaro, completar)}>
               <BabyCarriage size={22} weight="light" aria-hidden />
             </a>
           )}
           {/* biome-ignore lint/a11y/useSemanticElements: grupo de dois botões em linha */}
-          <div role="group" aria-label="Navegar nas fotos" className={setas}>
+          {total > 1 && <div role="group" aria-label="Navegar nas fotos" className={cx(setas, compacta && setasCompactas)}>
             <button type="button" aria-label="Foto anterior" disabled={noInicio} onClick={() => irPara(Math.max(0, atual - 1))}>
               <ArrowLeft size={20} aria-hidden />
             </button>
             <button type="button" aria-label="Próxima foto" disabled={noFim} onClick={() => irPara(Math.min(total - 1, atual + 1))}>
               <ArrowRight size={20} aria-hidden />
             </button>
-          </div>
+          </div>}
         </div>
 
         <div aria-hidden className={progresso}>
@@ -224,3 +224,11 @@ const setas = css({
 // Barra de 1 px colada na base (celular e tablet): trilho claro e segmento escuro de 1/N, instantâneo.
 const progresso = css({ display: { base: "block", desktop: "none" }, h: "[1px]", bg: "placeholder", overflow: "hidden" });
 const segmento = css({ display: "block", h: "full", bg: "escuro", transform: "translateX(calc(var(--posicao, 0) * 100%))" });
+
+const secaoCompacta = css({ position: "relative", minW: "0" });
+const molduraCompacta = css({ position: "relative", overflow: "hidden", borderRadius: { desktop: "cartao" } });
+const trilhoCompacto = css({ pr: { desktop: "0" }, scrollPaddingRight: { desktop: "0" } });
+const slideCompacto = css({ w: { base: "full", md: "full", desktop: "full" }, _last: { scrollSnapAlign: { desktop: "start" } }, _before: { display: "none" } });
+const quadroCompacto = css({ aspectRatio: "[5 / 4]", "& img": { objectFit: "contain", background: "fundoSutil" } });
+const controlesCompactos = css({ right: { base: "3", desktop: "5" } });
+const setasCompactas = css({ display: { base: "inline-flex", md: "inline-flex" } });

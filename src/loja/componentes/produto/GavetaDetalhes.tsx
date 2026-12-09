@@ -1,7 +1,7 @@
 "use client";
 
 import { type KeyboardEvent, useState } from "react";
-import { css } from "styled-system/css";
+import { css, cx } from "styled-system/css";
 import { CaretRight, X } from "@/loja/componentes/icones";
 import { Gaveta } from "@/loja/componentes/layout/cabecalho/Gaveta";
 import type { AbaDetalhes } from "./dados";
@@ -12,7 +12,7 @@ import type { AbaDetalhes } from "./dados";
 // nome 14/500 e fechar no topo, abas horizontais sublinhadas, título de 28 e seções de 22.
 // Véu, Esc, foco preso, trava da página e animação vêm da Gaveta base; a curva é a medida na
 // referência para esta gaveta: transform .5s cubic-bezier(.2,0,0,1).
-export function GavetaDetalhes({ nome, sku, abas }: { nome: string; sku: string; abas: AbaDetalhes[] }) {
+export function GavetaDetalhes({ nome, sku, abas, larguraTotal = false }: { nome: string; sku: string; abas: AbaDetalhes[]; larguraTotal?: boolean }) {
   const [aberta, setAberta] = useState(false);
   const [ativa, setAtiva] = useState<AbaDetalhes["chave"]>("detalhes");
   const aba = abas.find((item) => item.chave === ativa) ?? abas[0];
@@ -34,7 +34,7 @@ export function GavetaDetalhes({ nome, sku, abas }: { nome: string; sku: string;
 
   return (
     <>
-      <ul className={linhas}>
+      <ul className={cx(linhas, larguraTotal && css({ w: { desktop: "full" } }))}>
         {abas.map((item) => (
           <li key={item.chave}>
             <button type="button" aria-haspopup="dialog" onClick={() => abrir(item.chave)} className={linha}>

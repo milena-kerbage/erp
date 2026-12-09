@@ -1,78 +1,52 @@
 import { css } from "styled-system/css";
+import { Drop, Heart, Sparkle, TShirt, WarningCircle, WashingMachine, Yarn } from "@/loja/componentes/icones";
 import { prosa } from "@/loja/componentes/institucional/estilos";
 import { BlocoContato, PaginaInstitucional } from "@/loja/componentes/institucional/PaginaInstitucional";
 import { LateralAjuda, metadataTema, PerguntasDoTema, trilhaTema } from "@/loja/componentes/institucional/secoes";
-import { AVISO_FICHA, cuidadosPorTecido } from "@/loja/lib/catalogo/fichas";
 
 const SLUG = "tecidos-e-cuidados";
 export const metadata = metadataTema(SLUG);
 
-// "Cuidados com as peças": os mesmos cuidados das fichas dos produtos (lib/catalogo/fichas.ts), por
-// tecido, para a página e a ficha nunca divergirem. [CONFIRMAR] os cuidados com o ateliê junto com
-// as fichas (o arquivo de fichas ainda é de exemplo).
+const topicos = [
+  { id: "algodao", titulo: "Tecido 100% algodão", icone: Yarn, texto: "Estas orientações são para as peças em tecido 100% algodão. Confira a etiqueta da sua peça antes de lavar, secar ou passar." },
+  { id: "lavagem", titulo: "Lavagem delicada", icone: WashingMachine, texto: "Lave à mão ou coloque na máquina em ciclo delicado. Lave o enxoval antes do primeiro uso." },
+  { id: "sabao", titulo: "Sabão neutro", icone: Drop, texto: "Use sabão neutro, de preferência de coco." },
+  { id: "amaciante", titulo: "Sem amaciante", icone: WarningCircle, texto: "Evite usar amaciante nas peças." },
+  { id: "manchas", titulo: "Para tirar manchas", icone: Sparkle, texto: "Para algodão, misture uma colher de bicarbonato de sódio com duas colheres de vinagre de álcool. Teste em um ponto discreto, depois enxágue em água corrente ou lave normalmente." },
+  { id: "passadoria", titulo: "Na hora de passar", icone: TShirt, texto: "Siga a temperatura indicada na etiqueta e borrife água se precisar umedecer a peça. Passe os bordados pelo avesso, em temperatura baixa. Mantenha álcool longe do ferro e de fontes de calor." },
+];
+
 export default function TecidosECuidados() {
-  const grupos = cuidadosPorTecido();
   return (
     <PaginaInstitucional
       trilha={trilhaTema(SLUG)}
-      titulo="Cuidados com as peças"
-      abertura="Peças de enxoval são lavadas muitas vezes. Seguindo os cuidados de cada tecido, elas ficam macias e bonitas por mais tempo."
+      titulo="Tecidos e cuidados"
+      abertura="Cuidados do ateliê para manter as peças de algodão bonitas, macias e bem cuidadas no dia a dia."
       lateral={<LateralAjuda atual={`/ajuda/${SLUG}`} />}
     >
-      <div className={prosa}>
-        <h2 id="antes-do-primeiro-uso">Antes do primeiro uso</h2>
-        <p>
-          Lave o enxoval antes de usar, com sabão neutro e sem amaciante perfumado. Confira sempre a etiqueta e a ficha do produto, na aba
-          Tecido e cuidados da página da peça.
-        </p>
-
-        <h2 id="por-tecido">Cuidados por tecido</h2>
-      </div>
-
-      <ul className={css({ display: "grid", gridTemplateColumns: { base: "1fr", md: "repeat(2, minmax(0, 1fr))" }, gap: { base: "4", md: "5" }, mt: "6" })}>
-        {grupos.map((grupo) => (
-          <li key={grupo.tecidos.join("-")} className={cartaoTecido}>
-            <h3 className={css({ fontSize: "lg", fontWeight: "medium", lineHeight: "texto", color: "escuro" })}>{grupo.tecidos.join(", ")}</h3>
-            <p className={css({ mt: "1", fontSize: "sm", lineHeight: "texto", color: "textoSuave" })}>{grupo.composicoes.join("; ")}</p>
-            <dl className={css({ display: "grid", gap: "3", mt: "4" })}>
-              {grupo.cuidados.map(([rotulo, valor]) => (
-                <div key={rotulo}>
-                  <dt className={css({ fontSize: "sm", fontWeight: "medium", color: "escuro" })}>{rotulo}</dt>
-                  <dd className={css({ fontSize: "sm", lineHeight: "texto", color: "texto" })}>{valor}</dd>
-                </div>
-              ))}
-            </dl>
+      <ul className={grade}>
+        {topicos.map(({ id, titulo, icone: Icone, texto }) => (
+          <li key={id} id={id} className={cartao}>
+            <span className={medalhao}><Icone size={26} weight="duotone" aria-hidden /></span>
+            <h2 className={rotulo}>{titulo}</h2>
+            <p className={apoio}>{texto}</p>
           </li>
         ))}
       </ul>
-
+      <p className={fecho}><Heart size={20} weight="duotone" aria-hidden /> Cuide com carinho e aproveite cada detalhe feito à mão, especialmente para você.</p>
       <div className={prosa}>
-        <h2 id="bordados">Peças bordadas</h2>
-        <p>
-          Lave pelo avesso, sem alvejante, e passe com ferro em temperatura baixa, com o bordado virado para baixo, para não amassar o relevo
-          dos pontos. Não esfregue o bordado.
-        </p>
-
-        <h2 id="medidas-e-cores">Medidas e cores</h2>
-        <p>{AVISO_FICHA.split(". Para o sono seguro")[0]}.</p>
-
         <h2 id="sono-seguro">Sono seguro</h2>
-        <p>
-          A Sociedade Brasileira de Pediatria recomenda o berço livre de protetores, travesseiros e objetos soltos enquanto o bebê dorme.
-          Use essas peças na decoração do quarto e retire na hora de dormir.
-        </p>
+        <p>Mantenha o berço livre de protetores, travesseiros e objetos soltos enquanto o bebê dorme.</p>
       </div>
-
       <PerguntasDoTema slug={SLUG} />
       <BlocoContato />
     </PaginaInstitucional>
   );
 }
 
-const cartaoTecido = css({
-  p: { base: "5", md: "6" },
-  borderWidth: "1px",
-  borderColor: "borda",
-  borderRadius: "cartao",
-  bg: "superficie",
-});
+const grade = css({ display: "grid", gridTemplateColumns: { base: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" }, gap: "4", mt: "6" });
+const cartao = css({ p: { base: "4", md: "6" }, borderWidth: "1px", borderColor: "borda", borderRadius: "cartao", bg: "superficie" });
+const medalhao = css({ display: "inline-grid", placeItems: "center", w: "12", h: "12", borderRadius: "full", bg: "fundoSutil", color: "marcaTexto" });
+const rotulo = css({ mt: "3", fontSize: "lg", fontWeight: "semibold", color: "escuro" });
+const apoio = css({ mt: "2", fontSize: "sm", lineHeight: "relaxed", color: "texto" });
+const fecho = css({ display: "flex", alignItems: "center", gap: "2", mt: "6", p: "4", borderRadius: "cartao", bg: "fundoSutil", color: "marcaTexto", "& svg": { flexShrink: "0" } });

@@ -47,6 +47,8 @@ const sqliteSchema = `PRAGMA journal_mode = DELETE; PRAGMA foreign_keys = ON; PR
     CREATE TABLE IF NOT EXISTS stars (phone TEXT NOT NULL REFERENCES contacts(phone) ON DELETE CASCADE, user_id TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (phone, user_id));
     CREATE TABLE IF NOT EXISTS quick_replies (id TEXT PRIMARY KEY, shortcut TEXT NOT NULL UNIQUE, body TEXT NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL, title TEXT NOT NULL DEFAULT '');
     CREATE INDEX IF NOT EXISTS messages_phone_created ON messages(phone, created);
+    CREATE TABLE IF NOT EXISTS lead_ingress (message_id TEXT PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE, created INTEGER NOT NULL, origin_json TEXT);
+    CREATE INDEX IF NOT EXISTS lead_ingress_order ON lead_ingress(created, message_id);
     CREATE TABLE IF NOT EXISTS consent_audit (id TEXT PRIMARY KEY, phone TEXT NOT NULL REFERENCES contacts(phone) ON DELETE CASCADE, status TEXT NOT NULL, source TEXT NOT NULL, actor TEXT NOT NULL, created INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS webhook_events (event_key TEXT PRIMARY KEY, created INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS send_requests (request_key TEXT PRIMARY KEY, payload_hash TEXT NOT NULL, message_id TEXT NOT NULL, phone TEXT NOT NULL REFERENCES contacts(phone) ON DELETE CASCADE, state TEXT NOT NULL, created INTEGER NOT NULL);
@@ -553,6 +555,9 @@ export async function receiveWebhook(payload: unknown, now = Date.now(), accepte
             await database.prepare("UPDATE contacts SET consent_status = 'revoked', consent_source = 'Solicitação recebida por WhatsApp', consent_updated = ?, opted_out = 1 WHERE phone = ?").run(now, phone);
             await database.prepare('INSERT INTO consent_audit VALUES (?, ?, ?, ?, ?, ?)').run(randomUUID(), phone, 'revoked', 'Solicitação recebida por WhatsApp', 'webhook', now);
             await database.prepare('INSERT INTO suppression VALUES (?, ?) ON CONFLICT(phone_hash) DO UPDATE SET created = excluded.created').run(await suppressionHash(phone, config.suppressionSecret), now);
+          } else if (inserida.changes) {
+            const origem = origemDetectada ? JSON.stringify({ tipo: tipoOrigem, origem: origemDetectada }) : null;
+            await database.prepare('INSERT INTO lead_ingress (message_id, created, origin_json) VALUES (?, ?, ?)').run(id, now, origem);
           }
           acceptedMessageIds?.push(id); processed++;
         }

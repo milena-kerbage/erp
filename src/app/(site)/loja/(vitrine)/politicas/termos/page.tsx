@@ -40,12 +40,12 @@ export default function Termos() {
 
         <h2 id="como-funciona">Como a loja funciona</h2>
         <p>
-          O site é um catálogo com preço. Você monta a sacola e envia o pedido pelo WhatsApp; uma vendedora do ateliê confirma
+          O site apresenta o catálogo. A equipe atende pelo WhatsApp e confirma
           disponibilidade, valores, bordado, frete, prazo e forma de pagamento. <strong>O pedido só é fechado quando você e a vendedora
           confirmam essas condições na conversa.</strong> Enviar a mensagem não gera cobrança nem obrigação de compra.
         </p>
         <p>
-          Para fazer o pedido pelo site é preciso ter uma conta (veja <a href="#conta">Conta de cliente</a>). Os dados que o site guarda no
+          Você pode comprar diretamente com a equipe pelo WhatsApp. Os dados que o site guarda no
           seu navegador estão descritos na <Link href="/politicas/cookies">Política de cookies</Link>.
         </p>
 
@@ -67,13 +67,13 @@ export default function Termos() {
             Os preços aparecem como “a partir de” porque o valor final depende das opções da peça (tamanho, bordado, tecido) e do frete.
           </li>
           <li>O valor que vale é o confirmado pela vendedora antes do pagamento.</li>
-          <li>Cupons têm regras próprias e são conferidos pelo site e na conversa. Um cupom por pedido: os cupons não se somam.</li>
+          <li>Cupons têm regras próprias e são conferidos na conversa. Informe o código à equipe.</li>
           <li>
             Cupom de primeira compra: ao criar a conta, você ganha 5% OFF na primeira compra, exclusivo da sua conta e de uso único, sobre
             os valores “a partir de” das peças (sem o frete). Ele não se soma a outros cupons e é independente do desconto no Pix, que é
             combinado à parte com a vendedora.
           </li>
-          <li>As peças na sacola não ficam reservadas até o pedido ser confirmado.</li>
+          <li>A equipe informa a disponibilidade de cada peça antes de confirmar o pedido.</li>
           <li>Se houver erro evidente de preço ou de descrição, a vendedora avisa antes de fechar o pedido.</li>
         </ul>
 
@@ -104,7 +104,7 @@ export default function Termos() {
 
         <h2 id="uso-do-site">Uso do site</h2>
         <ul>
-          <li>Use o site para conhecer as peças e fazer pedidos de forma legítima, com dados verdadeiros.</li>
+          <li>Use o site para conhecer as peças e entrar em contato com o ateliê.</li>
           <li>Não tente acessar áreas restritas, interferir no funcionamento do site ou coletar dados de forma automatizada abusiva.</li>
           <li>
             Textos, fotos, marca e projetos do site pertencem ao ateliê ou a quem os licenciou. Não os reproduza para fins comerciais sem

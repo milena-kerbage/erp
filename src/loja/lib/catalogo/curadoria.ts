@@ -1,5 +1,5 @@
 import type { ItemMenu } from "@/loja/componentes/layout/cabecalho/menu";
-import type { Foto } from "./fotos";
+import { fotosDaVitrine, type Foto } from "./fotos";
 import type { Produto } from "./exemplos";
 import type { CatalogoLoja } from "./fonte";
 import { buscarTexto, filtrar, noCaminho, slugificar } from "./listagem";
@@ -50,8 +50,8 @@ export function produtosDoDestino(catalogo: CatalogoLoja, href: string): Produto
 export function escolherFoto(produtos: Produto[], preferidos: string[] = SELECAO, indice = 0): Foto | undefined {
   const ordenados = [...preferidos.flatMap(slug => produtos.filter(p => p.slug === slug)), ...produtos];
   for (const produto of ordenados) {
-    const fotos = produto.imagens?.filter(f => f.src);
-    const foto = fotos?.[indice] ?? fotos?.[0];
+    const fotos = fotosDaVitrine(produto);
+    const foto = fotos[indice] ?? fotos[0];
     if (foto) return { src: foto.src, alt: foto.alt || produto.nome };
   }
 }

@@ -13,6 +13,7 @@ import { transientOptions } from "@/lib/emotion/transient";
 import type { ImagemProdutoGestao, RespostaImagensProduto, TipoImagemProduto } from "@/features/ecommerce/types";
 import { conflito, enviarFoto, erpRequest, LIMITES_FOTO, loja, problemaDaFoto, requestError } from "../api";
 import { Alca, Confirmar, Sub, useArrastar } from "../comum";
+import { EditorFoto } from "./EditorFoto";
 
 const TIPOS: Record<TipoImagemProduto, string> = { principal: "Principal", detalhe: "Detalhe", aplicacao: "No ambiente" };
 
@@ -26,7 +27,7 @@ export function FotosProduto({ produtoId, nome, imagens, revisao, podeEditar, on
 }) {
   const entrada = useRef<HTMLInputElement>(null);
   const [lista, setLista] = useState(imagens);
-  const [enviando, setEnviando] = useState<{ atual: number; total: number } | null>(null);
+  const [fila, setFila] = useState<{ arquivos: File[]; indice: number } | null>(null);
   const [erros, setErros] = useState<string[]>([]);
   const [soltando, setSoltando] = useState(false);
   const [ocupado, setOcupado] = useState(false);
@@ -42,21 +43,25 @@ export function FotosProduto({ produtoId, nome, imagens, revisao, podeEditar, on
   const aplicar = (resposta: RespostaImagensProduto) => { revisaoAtual.current = resposta.revisao; setLista(resposta.imagens); onAtualizar(resposta); };
   const falhou = (caught: unknown) => setErros([conflito(caught) ? "O produto foi alterado em outra tela. Recarregue a página para ver as fotos atuais." : requestError(caught)]);
 
-  async function enviar(arquivos: File[]) {
-    if (!podeEditar || !arquivos.length) return;
+  function iniciarEdicao(arquivos: File[]) {
+    if (!podeEditar || ocupado || fila || !arquivos.length) return;
     const vagas = LIMITES_FOTO.porProduto - lista.length;
     const problemas: string[] = [];
     const validos = arquivos.filter((arquivo) => { const problema = problemaDaFoto(arquivo); if (problema) problemas.push(problema); return !problema; });
     if (validos.length > vagas) problemas.push(`Cada produto tem até ${LIMITES_FOTO.porProduto} fotos: ${validos.length - Math.max(0, vagas)} foto(s) ficaram de fora.`);
-    const fila = validos.slice(0, Math.max(0, vagas));
+    const selecionadas = validos.slice(0, Math.max(0, vagas));
     setErros(problemas);
-    for (const [indice, arquivo] of fila.entries()) {
-      setEnviando({ atual: indice + 1, total: fila.length });
-      try { aplicar(await enviarFoto(produtoId, arquivo, revisaoAtual.current, lista.length + indice === 0 ? nome : "")); }
-      catch (caught) { problemas.push(`${arquivo.name}: ${conflito(caught) ? "o produto foi alterado em outra tela; recarregue a página." : requestError(caught)}`); setErros([...problemas]); if (conflito(caught)) break; }
-    }
-    setEnviando(null);
+    if (selecionadas.length) setFila({ arquivos: selecionadas, indice: 0 });
     if (entrada.current) entrada.current.value = "";
+  }
+
+  function avancarFoto() {
+    setFila(atual => atual && atual.indice + 1 < atual.arquivos.length ? { ...atual, indice: atual.indice + 1 } : null);
+  }
+
+  async function adicionarFoto(arquivo: File, editada: boolean) {
+    aplicar(await enviarFoto(produtoId, arquivo, revisaoAtual.current, lista.length ? "" : nome, editada));
+    avancarFoto();
   }
 
   async function gravarOrdem(nova: ImagemProdutoGestao[]) {
@@ -78,17 +83,17 @@ export function FotosProduto({ produtoId, nome, imagens, revisao, podeEditar, on
     catch (caught) { falhou(caught); setRemover(null); } finally { setOcupado(false); }
   }
 
-  const { linha, alca } = useArrastar(lista, setLista, (nova) => void gravarOrdem(nova), podeEditar && !ocupado && !enviando);
+  const { linha, alca } = useArrastar(lista, setLista, (nova) => void gravarOrdem(nova), podeEditar && !ocupado && !fila);
   const arquivosArrastados = (event: DragEvent) => Array.from(event.dataTransfer.types).includes("Files");
 
   return <Fotos>
     {podeEditar && <Zona $ativa={soltando} onDragOver={(event) => { if (!arquivosArrastados(event)) return; event.preventDefault(); setSoltando(true); }} onDragLeave={() => setSoltando(false)}
-      onDrop={(event) => { if (!arquivosArrastados(event)) return; event.preventDefault(); setSoltando(false); void enviar(Array.from(event.dataTransfer.files)); }}>
+      onDrop={(event) => { if (!arquivosArrastados(event)) return; event.preventDefault(); setSoltando(false); iniciarEdicao(Array.from(event.dataTransfer.files)); }}>
       <CloudArrowUpIcon size={26} aria-hidden />
-      <strong>{enviando ? `Enviando ${enviando.atual} de ${enviando.total}…` : "Arraste as fotos para cá"}</strong>
-      <Sub>JPEG, PNG ou WebP · até {LIMITES_FOTO.porProduto} fotos ({lista.length} usada{lista.length === 1 ? "" : "s"}). Fotos grandes são reduzidas aqui antes do envio (cada uma até 3 MB); o servidor gera o WebP final (até 1600 px) sem os dados de localização.</Sub>
-      <input ref={entrada} type="file" accept={LIMITES_FOTO.tipos.join(",")} multiple hidden onChange={(event) => void enviar(Array.from(event.target.files ?? []))} />
-      <Button size="sm" variant="secondary" icon={CloudArrowUpIcon} loading={Boolean(enviando)} disabled={lista.length >= LIMITES_FOTO.porProduto} onClick={() => entrada.current?.click()}>
+      <strong>Arraste as fotos para cá</strong>
+      <Sub>Ajuste o enquadramento, a luz e as cores antes de adicionar. JPEG, PNG ou WebP · {lista.length} de {LIMITES_FOTO.porProduto} fotos.</Sub>
+      <input ref={entrada} type="file" accept={LIMITES_FOTO.tipos.join(",")} multiple hidden onChange={(event) => iniciarEdicao(Array.from(event.target.files ?? []))} />
+      <Button size="sm" variant="secondary" icon={CloudArrowUpIcon} disabled={ocupado || Boolean(fila) || lista.length >= LIMITES_FOTO.porProduto} onClick={() => entrada.current?.click()}>
         {lista.length >= LIMITES_FOTO.porProduto ? "Limite de fotos atingido" : "Escolher fotos"}
       </Button>
     </Zona>}
@@ -117,6 +122,14 @@ export function FotosProduto({ produtoId, nome, imagens, revisao, podeEditar, on
         </li>)}
       </ListaFotos>}
     <Lightbox images={lista.map((foto, posicao) => ({ url: foto.url, name: foto.alt || `${nome} · foto ${posicao + 1}` }))} index={ampliar} onClose={() => setAmpliar(null)} />
+    {fila && <EditorFoto key={fila.indice} arquivo={fila.arquivos[fila.indice]} indice={fila.indice + 1} total={fila.arquivos.length}
+      onSalvar={adicionarFoto} onPular={avancarFoto} onCancelar={() => setFila(null)}
+      onConflito={(erro) => {
+        if (!conflito(erro)) return false;
+        falhou(erro);
+        setFila(null);
+        return true;
+      }} />}
     <Confirmar aberto={remover !== null} titulo="Remover esta foto?" acao="Remover foto" ocupado={ocupado} onFechar={() => setRemover(null)} onConfirmar={() => void confirmarRemocao()}
       descricao="A foto sai do produto e da loja na hora. Não dá para desfazer (envie de novo se precisar)." />
   </Fotos>;

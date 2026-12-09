@@ -1,6 +1,7 @@
 import type { BreadcrumbList, Product, Review, WithContext } from "schema-dts";
 import type { RespostaAvaliacoes } from "@/loja/lib/avaliacoes/regras";
 import type { Produto } from "@/loja/lib/catalogo/exemplos";
+import { fotosDaVitrine } from "@/loja/lib/catalogo/fotos";
 import { semPreco } from "@/loja/lib/formatacao/moeda";
 import { ORIGEM } from "./config";
 import { corDe, grupoDe, materialDe, precoDe, precoDecimal, prontaEntrega } from "./merchant";
@@ -14,6 +15,7 @@ import { corDe, grupoDe, materialDe, precoDe, precoDecimal, prontaEntrega } from
 
 export function schemaProduto(produto: Produto, relacionados: Produto[], avaliacoes?: RespostaAvaliacoes | null, agora = new Date()): WithContext<Product> {
   const resumo = avaliacoes?.resumo;
+  const fotos = fotosDaVitrine(produto);
   const url = `${ORIGEM}/produto/${produto.slug}`;
   const de = precoDe(produto), cor = corDe(produto), material = materialDe(produto), grupo = grupoDe(produto);
   return {
@@ -32,8 +34,7 @@ export function schemaProduto(produto: Produto, relacionados: Produto[], avaliac
     // A mesma peça em outras cores: todas as cores apontam para o mesmo grupo.
     ...(grupo ? { inProductGroupWithID: grupo } : {}),
     category: produto.trilha.map((item) => item.rotulo).join(" > "),
-    // Fotos reais do produto (até 6); sem foto, a imagem de compartilhamento dele.
-    image: produto.imagens?.length ? produto.imagens.slice(0, 6).map((imagem) => new URL(imagem.src, ORIGEM).href) : [`${ORIGEM}/og/produto/${produto.slug}`],
+    image: fotos.length > 0 ? fotos.map((imagem) => new URL(imagem.src, ORIGEM).href) : [`${ORIGEM}/og/produto/${produto.slug}`],
     additionalProperty: produto.ficha.flatMap((grupo) =>
       grupo.itens.map(([name, value]) => ({ "@type": "PropertyValue" as const, name, value })),
     ),

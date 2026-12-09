@@ -26,7 +26,7 @@ export default function PaginaVaral() {
         <ol>
           <li>Você informa o seu WhatsApp e escolhe uma roupinha do varal.</li>
           <li>A peça cai e a etiqueta mostra o seu desconto, com o código do cupom.</li>
-          <li>O cupom já fica aplicado na sua sacola. É só montar o enxoval e enviar o pedido pelo WhatsApp.</li>
+          <li>Toque em Consultar pelo WhatsApp para conversar com a equipe. A mensagem já leva o código do cupom.</li>
         </ol>
         <p>
           É uma escolha por cliente, e todas as roupinhas têm as mesmas chances: a peça é só a graça do jogo. Um cupom por pedido, sem somar com

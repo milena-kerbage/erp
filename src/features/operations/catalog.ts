@@ -10,10 +10,9 @@ const order: Field = { key: "pedidoId", label: "Pedido relacionado", kind: "rela
 const moneyField = (key: string, label: string): Field => ({ key, label, kind: "number", required: true, min: 0, step: "0.01" });
 export const operationCatalog: Record<Resource, { title: string; singular: string; description: string; fields: Field[]; columns: { key: string; label: string; format?: "money" | "date" | "datetime" | "relation" | "quantity" | "boolean" }[]; hint?: string }> = {
   agenda: {
-    title: "Agenda", singular: "compromisso", description: "Organize provas, visitas e entregas com horários e clientes vinculados.",
-    fields: [title, lead, { key: "startAt", label: "Início", kind: "datetime-local", required: true }, { key: "endAt", label: "Término", kind: "datetime-local", required: true }, { key: "location", label: "Local" }, { key: "status", label: "Situação", kind: "select", options: options(["scheduled", "Agendado"], ["confirmed", "Confirmado"], ["completed", "Realizado"], ["cancelled", "Cancelado"]) }, notes],
+    title: "Agenda", singular: "compromisso", description: "Planeje tarefas, provas, visitas e entregas no calendário do ateliê.",
+    fields: [{ key: "kind", label: "Tipo", kind: "select", options: options(["appointment", "Compromisso"], ["task", "Tarefa"]) }, title, lead, { key: "startAt", label: "Início", kind: "datetime-local", required: true }, { key: "endAt", label: "Término", kind: "datetime-local" }, { key: "location", label: "Local" }, { key: "owner", label: "Responsável" }, { key: "status", label: "Situação", kind: "select", options: options(["scheduled", "Agendado"], ["confirmed", "Confirmado"], ["completed", "Concluído"], ["cancelled", "Cancelado"]) }, notes],
     columns: [{ key: "title", label: "Compromisso" }, { key: "leadId", label: "Cliente", format: "relation" }, { key: "startAt", label: "Início", format: "datetime" }, { key: "endAt", label: "Término", format: "datetime" }, { key: "status", label: "Situação" }],
-    hint: "Esta agenda registra compromissos internos. Lembretes externos e sincronização de calendários dependem de uma integração específica.",
   },
   orcamentos: {
     title: "Orçamentos", singular: "orçamento", description: "Detalhe as peças e serviços, valores, prazo de validade e aprovação da cliente.",

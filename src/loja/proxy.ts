@@ -86,17 +86,16 @@ export function proxyLoja(request: NextRequest): NextResponse {
     return NextResponse.redirect(publica, 308);
   }
 
-  // Módulos desligados por enquanto (Personalizado e Pronta entrega, src/loja/lib/modulos.ts): 307 para a página
-  // inicial. Temporário de propósito: quando voltarem, os endereços voltam a valer sem cache de redirecionamento.
-  if (rotaOculta(caminho) || (destinoLegado(caminho) && rotaOculta(destinoLegado(caminho)))) {
-    const inicio = new URL(request.url);
-    inicio.pathname = "/";
-    inicio.search = "";
-    return comCabecalhos(NextResponse.redirect(inicio, 307));
+  const legado = destinoLegado(caminho);
+  const destinoOculto = legado ?? caminho;
+  if (rotaOculta(destinoOculto)) {
+    const destino = new URL(request.url);
+    destino.pathname = /^\/(carrinho|checkout)(\/|$)/.test(destinoOculto) ? "/ajuda/como-fazer-pedido" : "/";
+    destino.search = "";
+    return comCabecalhos(NextResponse.redirect(destino, 307));
   }
 
   // Endereços antigos (ex.: /projetos/** → /personalizado/**): 308 com a busca preservada.
-  const legado = destinoLegado(caminho);
   if (legado) {
     const novo = new URL(request.url);
     novo.pathname = legado;

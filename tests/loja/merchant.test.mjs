@@ -65,3 +65,13 @@ test("feed: só o catálogo real; sem foto ou sem preço fica de fora", () => {
   assert.doesNotMatch(exemplo, /<item>/, "catálogo de exemplo nunca vai ao Google");
   assert.match(exemplo, /<\/channel>\n<\/rss>\n$/);
 });
+
+test("feed: publica a capa e até uma foto adicional distinta, inclusive no catálogo antigo", () => {
+  const capa = { src: "/capa.webp", alt: "Conjunto", tipo: "principal" };
+  const detalhe = { src: "/detalhe.webp", alt: "Bordado", tipo: "detalhe" };
+  const outra = { src: "/outra.webp", alt: "Tecido", tipo: "detalhe" };
+  const item = itemDoFeed(produto({ imagens: [{ ...capa, tipo: "aplicacao" }, detalhe, capa, outra] }), AGORA);
+  assert.match(item, /<g:image_link>[^<]+\/capa\.webp<\/g:image_link>/);
+  assert.match(item, /<g:additional_image_link>[^<]+\/detalhe\.webp<\/g:additional_image_link>/);
+  assert.doesNotMatch(item, /outra\.webp/);
+});

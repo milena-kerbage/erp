@@ -17,6 +17,7 @@ import { useLeads } from "@/features/leads/store";
 import type { Lead, LeadDetails } from "@/features/leads/types";
 import type { Member } from "@/features/settings/types";
 import { DeleteContactDialog } from "../components/DeleteContactDialog";
+import { errorMessage, whatsappRequest } from "../client";
 import type { WhatsAppConversation, WhatsAppMessage } from "../types";
 import { interna, urlDaMidia } from "./Bolha";
 import { ColunaFicha } from "./estilos";
@@ -115,8 +116,8 @@ export function Ficha({ estado, conversa, mensagens, equipe, eu, lead, detalhes,
   estado: Estado; conversa: WhatsAppConversation; mensagens: WhatsAppMessage[]; equipe: readonly Member[]; eu: Member;
   lead?: Lead; detalhes?: LeadDetails; funil?: Funnel; funis: readonly Funnel[]; aoFechar: () => void; aoAbrirFoto: (m: WhatsAppMessage) => void;
 }) {
-  const { leadId, definirLead } = estado;
-  const { leads, createLead, hydrate, moveLead, changeFunnel, updateLead, updateDetails, addAttachments, removeAttachment, archiveLead } = useLeads();
+  const { leadId, definirLead, setErro } = estado;
+  const { leads, hydrate, moveLead, changeFunnel, updateLead, updateDetails, addAttachments, removeAttachment, archiveLead } = useLeads();
   const [criando, setCriando] = useState(false);
   const [arquivar, setArquivar] = useState(false);
   const nome = nomeDaConversa(conversa), telefone = telefoneFormatado(conversa.phone);
@@ -124,14 +125,17 @@ export function Ficha({ estado, conversa, mensagens, equipe, eu, lead, detalhes,
   const aba = <AbaWhatsApp estado={estado} conversa={conversa} mensagens={mensagens} equipe={equipe} aoAbrirFoto={aoAbrirFoto} />;
 
   const criar = async () => {
-    const primeiro = funis[0];
-    if (!primeiro?.stages.length) return;
     setCriando(true);
-    // O CRM guarda o telefone só com o DDD (sem o 55); o nome é o do WhatsApp quando há um.
-    const digitos = conversa.phone.replace(/\D/g, ""), local = digitos.startsWith("55") && digitos.length >= 12 ? digitos.slice(2) : digitos;
-    const novo = await createLead({ funnelId: primeiro.id, stage: primeiro.stages[0].id, name: nome === telefone ? `Contato ${telefone}` : nome, phone: local, budget: 0, tags: conversa.labels ?? [] }, { source: "WhatsApp" });
-    setCriando(false);
-    if (novo) { definirLead(conversa.phone, novo.id); void hydrate(novo.id); }
+    setErro("");
+    try {
+      const { lead: linked } = await whatsappRequest<{ lead: { id: string } }>("ficha", { body: { action: "createLead", phone: conversa.phone } });
+      definirLead(conversa.phone, linked.id);
+      await hydrate(linked.id);
+    } catch (error) {
+      setErro(errorMessage(error));
+    } finally {
+      setCriando(false);
+    }
   };
 
   if (lead && detalhes && funil) {
@@ -180,7 +184,7 @@ export function Ficha({ estado, conversa, mensagens, equipe, eu, lead, detalhes,
           <div className="fichaCall">
             <strong>Sem oportunidade no CRM</strong>
             <span>Crie a oportunidade para acompanhar este contato no funil: etapa, orçamento, evento, origem, arquivos e responsável ficam aqui ao lado da conversa.</span>
-            <Button size="sm" icon={PlusIcon} loading={criando} disabled={!funis.length} onClick={() => void criar()}>Criar oportunidade</Button>
+            <Button size="sm" icon={PlusIcon} loading={criando} disabled={!funis.length || conversa.optedOut} onClick={() => void criar()}>Criar oportunidade</Button>
           </div>
         )}
         <div className="fichaBody">{aba}</div>

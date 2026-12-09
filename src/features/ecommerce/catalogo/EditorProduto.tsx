@@ -118,6 +118,7 @@ function validar(form: Formulario, grupos: readonly GrupoOpcoesComUso[]): Erros 
     if (grupo.itens.some(([rotulo, valor]) => !rotulo || !valor)) erros.ficha = "Preencha o rótulo e o valor de cada linha da ficha.";
   }
   if (tamanho(corpo.resumo ?? "") > 500) erros.resumo = "Use até 500 caracteres.";
+  if (form.status === "ativo" && !corpo.resumo && !corpo.descricao?.length) erros.resumo = "Informe um resumo ou escreva a descrição para publicar.";
   if (tamanho(corpo.seoTitulo ?? "") > 70) erros.seoTitulo = "Use até 70 caracteres.";
   if (tamanho(corpo.seoDescricao ?? "") > 170) erros.seoDescricao = "Use até 170 caracteres.";
   return erros;
@@ -288,7 +289,7 @@ export function EditorProduto({ id, origemLoja, copia = false, criado = false }:
           <TextField label="SKU" value={form.sku} maxLength={40} error={erros.sku} placeholder="MK-1001" onChange={(event) => mudar("sku", event.target.value.toUpperCase().replace(/\s/g, "-"))} hint="Código da peça (maiúsculas, números, - . _)." />
         </FieldGrid>
         <TextField label="Resumo" multiline rows={2} value={form.resumo} maxLength={500} error={erros.resumo} onChange={(event) => mudar("resumo", event.target.value)} hint={<Contador texto={form.resumo} limite={500} ideal="aparece perto do preço" />} />
-        <Campo rotulo="Descrição (parágrafos)" dica="Cada parágrafo aparece separado na página. Até 10.">
+        <Campo rotulo="Descrição (parágrafos)" dica="Até dez parágrafos. Ao publicar, o resumo é usado se a descrição estiver vazia.">
           <ListaTextos itens={form.descricao} onChange={(itens) => mudar("descricao", itens)} rotulo="Parágrafo" maximo={10} maximoTexto={2000} multilinha adicionar="Adicionar parágrafo" disabled={!podeEditar} placeholder="Conte o que torna a peça especial…" />
         </Campo>
         <TextField label="Marca" value={form.marca} maxLength={80} onChange={(event) => mudar("marca", event.target.value)} hint="Padrão: Milena Kerbage." />

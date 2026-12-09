@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { css, cx } from "styled-system/css";
 import { botaoContorno, linkAcao, tituloBloco, tituloPagina } from "@/loja/componentes/carrinho/estilos";
+import { linkWhatsAppAtelie } from "@/loja/lib/whatsapp";
 import { Gift, IdentificationCard } from "@/loja/componentes/icones";
 import type { ProdutoCarrinho } from "@/loja/lib/carrinho/catalogo";
 import { dataDoEnvio } from "@/loja/lib/pedidos/historico";
@@ -52,13 +53,13 @@ function Logada({ cliente, cupom, catalogo, fotos }: { cliente: ContaCliente; cu
           <ConviteCupom
             titulo={`Seu cupom de ${PERCENTUAL_BOAS_VINDAS}% OFF na primeira compra`}
             acao={
-              <Link href="/carrinho" className={botaoContorno}>
-                Usar na sacola
-              </Link>
+              <a href={linkWhatsAppAtelie(`Olá! Gostaria de consultar o cupom ${cupom.codigo}.`)} target="_blank" rel="noopener noreferrer" className={botaoContorno}>
+                Consultar cupom
+              </a>
             }
           >
             <strong className={css({ fontWeight: "semibold", color: "escuro", letterSpacing: "wide" })}>{cupom.codigo}</strong> · exclusivo da sua conta,
-            uso único. Ele já entra sozinho na sacola; um cupom por pedido.
+            de uso único. Informe o código à equipe pelo WhatsApp.
           </ConviteCupom>
         ) : cupom ? (
           <div className={cartaoSimples}>
@@ -114,11 +115,7 @@ function Logada({ cliente, cupom, catalogo, fotos }: { cliente: ContaCliente; cu
             </p>
           ) : lista.pedidos.length === 0 ? (
             <p className={css({ maxW: "leitura", fontSize: "md", lineHeight: "relaxed", color: "texto" })}>
-              Nenhum pedido ainda. Monte a{" "}
-              <Link href="/carrinho" className={cx(linkAcao, css({ fontSize: "inherit" }))}>
-                sacola
-              </Link>{" "}
-              e faça o pedido pelo WhatsApp: ele aparece aqui.
+              Nenhum pedido anterior registrado por aqui. Para novas compras, fale com a equipe pelo WhatsApp.
             </p>
           ) : (
             <ul className={css({ display: "grid", gap: "4", gridTemplateColumns: { base: "minmax(0, 1fr)", desktop: "repeat(2, minmax(0, 1fr))" } })}>
@@ -150,7 +147,7 @@ function Deslogada({ catalogo, fotos, indisponivel }: { catalogo: ProdutoCarrinh
             Minha conta
           </h1>
           <p className={css({ mt: "3", mb: "8", maxW: "leitura", fontSize: "md", lineHeight: "relaxed", color: "textoSuave" })}>
-            Entre ou crie a sua conta para fazer pedidos e acompanhar tudo em qualquer aparelho.
+            Entre na sua conta para acessar seus dados e consultar pedidos anteriores.
           </p>
           {indisponivel ? (
             <p role="alert" className={css({ p: "4", borderRadius: "md", bg: "alertaSuave", fontSize: "sm", color: "erro" })}>
@@ -161,7 +158,7 @@ function Deslogada({ catalogo, fotos, indisponivel }: { catalogo: ProdutoCarrinh
           )}
         </section>
         <ConviteCupom>
-          O cupom é exclusivo da sua conta, de uso único, e entra sozinho na sacola. Não acumula com outros cupons. O 5% OFF no Pix é uma
+          O cupom é exclusivo da sua conta, de uso único e pode ser informado à equipe pelo WhatsApp. O 5% OFF no Pix é uma
           condição à parte, combinada com a vendedora.
         </ConviteCupom>
       </div>

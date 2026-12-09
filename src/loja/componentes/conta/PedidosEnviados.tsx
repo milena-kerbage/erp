@@ -49,10 +49,10 @@ export function PedidosEnviados({ fotos }: { fotos: FotosPorSlug }) {
         ) : pedidos.length === 0 ? (
           <div className={css({ maxW: "leitura" })}>
             <p className={css({ fontSize: "md", lineHeight: "relaxed", color: "texto" })}>
-              Nenhum pedido ainda. Quando você fizer um pedido pela sacola, ele aparece aqui para você rever e reenviar.
+              Nenhum pedido anterior registrado por aqui. Para novas compras, fale com a equipe pelo WhatsApp.
             </p>
-            <Link href="/carrinho" className={cx(botaoEscuro, css({ mt: "6" }))}>
-              Ir para a sacola
+            <Link href="/ajuda/como-fazer-pedido" className={cx(botaoEscuro, css({ mt: "6" }))}>
+              Como fazer seu pedido
             </Link>
           </div>
         ) : (

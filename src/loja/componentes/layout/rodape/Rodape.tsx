@@ -5,6 +5,7 @@ import Link from "next/link";
 import { css } from "styled-system/css";
 import { ArrowRight, ArrowUp, ArrowUpRight, WhatsappLogo } from "@/loja/componentes/icones";
 import { LINKS_UTILITARIOS } from "@/loja/componentes/layout/cabecalho/navegacao";
+import { INSPIRACAO, TECIDOS_E_CUIDADOS } from "@/loja/componentes/layout/cabecalho/menuVitrine";
 import { DESCONTO_PIX_PERCENTUAL } from "@/loja/lib/carrinho/totais";
 import { EMPRESA, REDES_SOCIAIS } from "@/loja/lib/empresa";
 import { VoltarAoTopo } from "./VoltarAoTopo";
@@ -16,7 +17,8 @@ const WHATSAPP = linkWhatsAppAtelie();
 // Atalhos em duas colunas (só páginas que existem).
 const ATALHOS: LinkRodape[] = [
   { rotulo: "Kit berço", href: "/kit-berco" },
-  { rotulo: "Personalizado", href: "/personalizado" },
+  INSPIRACAO,
+  TECIDOS_E_CUIDADOS,
   { rotulo: "Enxoval", href: "/enxoval" },
   { rotulo: "Pronta entrega", href: LINKS_UTILITARIOS.loja.href },
   { rotulo: "Quarto de bebê", href: "/quarto" },
@@ -37,6 +39,7 @@ const REDES = [
 ];
 
 const LEGAIS: LinkRodape[] = [
+  { rotulo: "Dados da empresa", href: "/politicas#quem-vende" },
   { rotulo: "Cookies", href: "/politicas/cookies" },
   { rotulo: "Privacidade", href: "/politicas/privacidade" },
   { rotulo: "Termos", href: "/politicas/termos" },
@@ -50,8 +53,7 @@ async function anoAtual(): Promise<number> {
 // Rodapé minimalista: um cartão verde-sálvia profundo com cantos grandes no topo. No centro, o símbolo
 // num medalhão sobreposto à borda, a assinatura da
 // marca, a frase em Scarlett (sem acento) e os dois convites principais. Embaixo, contato e redes à
-// esquerda, atalhos em duas colunas à direita e, na base, os informativos e a linha legal (razão
-// social, CNPJ e endereço: Decreto 7.962/2013). Server Component; só o "Voltar ao topo" roda no navegador.
+// esquerda, atalhos em duas colunas à direita e a identificação empresarial na base.
 export async function Rodape() {
   return (
     <footer className={rodape}>
@@ -98,8 +100,6 @@ export async function Rodape() {
               Contato
             </h2>
             <address className={textoContato}>
-              {EMPRESA.endereco}
-              <br />
               <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className={linkSimples}>
                 {EMPRESA.whatsapp.exibicao}
               </a>

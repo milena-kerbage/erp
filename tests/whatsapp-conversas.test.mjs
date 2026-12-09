@@ -19,7 +19,7 @@ if (postgres) {
   const port = Number(process.env.CONVERSAS_POSTGRES_TEST_PORT || 55451);
   socket = new PGLiteSocketServer({ db: engine, host: '127.0.0.1', port });
   await engine.exec('CREATE ROLE anon; CREATE ROLE authenticated;');
-  for (const file of ['002_whatsapp.sql', '004_integration_settings.sql', '017_whatsapp_conversas.sql', '018_whatsapp_atendimento.sql']) await engine.exec(await readFile(new URL(`../supabase/migrations/${file}`, import.meta.url), 'utf8'));
+  for (const file of ['002_whatsapp.sql', '004_integration_settings.sql', '006_erp.sql', '017_whatsapp_conversas.sql', '018_whatsapp_atendimento.sql', '020_whatsapp_oportunidades.sql']) await engine.exec(await readFile(new URL(`../supabase/migrations/${file}`, import.meta.url), 'utf8'));
   await socket.start();
   process.env.DATABASE_URL = `postgresql://postgres:postgres@127.0.0.1:${port}/postgres`;
   process.env.DATABASE_SSL_MODE = 'disable';
@@ -243,18 +243,15 @@ test('respostas rápidas com nome; a ficha acha a oportunidade do CRM pelo telef
   assert.deepEqual(new Set(ficha.variantesDoTelefone('5585988887777')), new Set(['5585988887777', '85988887777', '8588887777', '558588887777']));
   assert.ok(ficha.variantesDoTelefone('558588887777').includes('85988887777'), 'o WhatsApp sem o nono dígito acha o cadastro com ele');
   assert.deepEqual(ficha.variantesDoTelefone('351912345678'), ['351912345678'], 'número de fora do Brasil fica como veio');
-  if (!postgres) {
-    // No SQLite o CRM é um arquivo ao lado; no PGlite deste teste só as migrações do WhatsApp são aplicadas.
-    const erp = await import('../src/lib/erp/core.ts');
-    const funil = (await erp.workspaceSnapshot()).funnels[0];
-    const ator = { id: 'u1', name: 'Maria Souza', email: 'maria@example.test', permission: 'admin', authMode: 'session' };
-    const { lead } = await erp.createLead({ lead: { funnelId: funil.id, stage: funil.stages[0].id, name: 'Cliente da ficha', phone: '85988887777', budget: 0, tags: [] }, details: { source: 'WhatsApp' } }, ator);
-    assert.equal((await ficha.leadDoTelefone('5585988887777')).id, lead.id);
-    assert.equal((await ficha.leadDoTelefone('558588887777')).id, lead.id, 'sem o nono dígito também acha');
-    assert.equal(await ficha.leadDoTelefone('5585911119999'), null);
-    await erp.archiveLead(lead.id, lead.revision, ator);
-    assert.equal(await ficha.leadDoTelefone('5585988887777'), null, 'oportunidade arquivada não vira ficha');
-  }
+  const erp = await import('../src/lib/erp/core.ts');
+  const funil = (await erp.workspaceSnapshot()).funnels[0];
+  const ator = { id: 'u1', name: 'Maria Souza', email: 'maria@example.test', permission: 'admin', authMode: 'session' };
+  const { lead } = await erp.createLead({ lead: { funnelId: funil.id, stage: funil.stages[0].id, name: 'Cliente da ficha', phone: '85988887777', budget: 0, tags: [] }, details: { source: 'WhatsApp' } }, ator);
+  assert.equal((await ficha.leadDoTelefone('5585988887777')).id, lead.id);
+  assert.equal((await ficha.leadDoTelefone('558588887777')).id, lead.id, 'sem o nono dígito também acha');
+  assert.equal(await ficha.leadDoTelefone('5585911119999'), null);
+  await erp.archiveLead(lead.id, lead.revision, ator);
+  assert.equal(await ficha.leadDoTelefone('5585988887777'), null, 'oportunidade arquivada não vira ficha');
 });
 
 test('origem da conversa: código do botão do site e anúncio Click to WhatsApp viram evento e seguem para o CRM', async () => {
@@ -296,4 +293,45 @@ test('origem da conversa: código do botão do site e anúncio Click to WhatsApp
   await aplicarOrigensNoCRM([{ phone: F, nome: '', tipo: 'site', origem: { channel: 'Busca orgânica (google)', utmSource: 'google', utmMedium: 'organic', landingPage: 'https://www.ateliemilenakerbage.com.br/' } }]);
   const depois = (await getLead(doSite.lead.id)).details.campaign;
   assert.equal(depois.channel, 'Google Ads'); assert.equal(depois.lastChannel, 'Busca orgânica (google)'); assert.equal(depois.lastSource, 'google');
+});
+
+test('mensagem recebida sem campanha cria oportunidade ativa, atualiza último contato e não duplica com retentativa', async () => {
+  const erp = await import('../src/lib/erp/core.ts');
+  const { criarLeadDaConversa, leadDoTelefone } = await import('../src/lib/whatsapp/ficha.ts');
+  const { sincronizarOportunidadesWhatsApp } = await import('../src/lib/whatsapp/origemCrm.ts');
+  const { crmPage } = await import('../src/lib/erp/crm.ts');
+  const F = '5585911100081', G = '5585911100082', H = '5585911100083';
+  const first = mensagem(F, 'wamid.crm-normal', 'Quero conversar sobre o enxoval', 2000);
+  await core.receiveWebhook(first);
+  await core.receiveWebhook(first);
+  await core.receiveWebhook(mensagem(F, 'wamid.crm-normal-2', 'Também preciso de uma manta.'));
+  await core.receiveWebhook(mensagem(G, 'wamid.crm-stop', 'SAIR'));
+  await core.receiveWebhook(mensagem(H, 'wamid.crm-excluida', 'Oiii'));
+  await core.deleteContact(H);
+  await Promise.all([sincronizarOportunidadesWhatsApp(), sincronizarOportunidadesWhatsApp()]);
+  const found = await leadDoTelefone(F);
+  assert.ok(found);
+  const { lead, details, messages } = await erp.getLead(found.id);
+  assert.equal(lead.funnelId, 'vendas');
+  assert.equal(lead.stage, (await erp.getFunnel('vendas')).funnel.stages[0].id);
+  assert.equal(details.source, 'WhatsApp');
+  assert.equal(details.lastContactAt, (await core.messagesFor(F)).messages.at(-1).createdAt);
+  assert.equal(messages.length, 0, 'o texto da conversa permanece no WhatsApp');
+  assert.deepEqual((await crmPage({ conversations: true, q: F, sort: 'activity' })).leads.map(item => item.id), [lead.id]);
+  assert.equal(await leadDoTelefone(G), null, 'pedido de descadastro não gera lead');
+  assert.equal(await leadDoTelefone(H), null, 'contato removido sai também da fila');
+  assert.deepEqual(await sincronizarOportunidadesWhatsApp(), { processed: 0, failed: 0 });
+
+  const ator = { id: 'u1', name: 'Maria Souza', email: 'maria@example.test', permission: 'admin' };
+  const moved = await erp.updateLead(lead.id, { revision: lead.revision, lead: { stage: 'contato' } }, ator);
+  await core.receiveWebhook(mensagem(F, 'wamid.crm-normal-3', 'Conseguiram ver os tecidos?'));
+  await sincronizarOportunidadesWhatsApp();
+  const same = await erp.getLead(lead.id);
+  assert.equal(same.lead.stage, moved.lead.stage, 'mensagem nova não altera a etapa escolhida pela equipe');
+  await erp.archiveLead(lead.id, same.lead.revision, ator);
+  await core.receiveWebhook(mensagem(F, 'wamid.crm-normal-4', 'Quero fazer outro orçamento.'));
+  const [linked] = await Promise.all([criarLeadDaConversa(F, ator), sincronizarOportunidadesWhatsApp()]);
+  assert.notEqual(linked.id, lead.id, 'um novo atendimento após arquivamento recebe ficha própria');
+  assert.equal((await leadDoTelefone(F)).id, linked.id, 'botão manual e fila usam a mesma oportunidade');
+  assert.equal((await erp.leadsSnapshot()).leads.filter(row => row.phone === F).length, 1);
 });

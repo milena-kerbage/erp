@@ -8,6 +8,7 @@ import { botaoContorno, botaoEscuro, largo } from "@/loja/componentes/carrinho/e
 import { salvarPreferenciasCompra } from "@/loja/componentes/carrinho/estado";
 import { Check, Copy } from "@/loja/componentes/icones";
 import { mascararTelefone, NOME_DA_PECA, normalizarTelefoneVaral, PECAS, pecaValida, type Peca, type ResultadoVaral } from "@/loja/lib/varal/regras";
+import { linkWhatsAppAtelie } from "@/loja/lib/whatsapp";
 import { guardarResultadoVaral, useResultadoVaral, varalVencido } from "./guardado";
 import { Brilho, Pregadores, Roupinha } from "./Roupinhas";
 import estilos from "./varal.module.css";
@@ -288,6 +289,16 @@ export function Varal() {
 
       <Dialogo aberto={janela && Boolean(premiado)} aoFechar={() => setJanela(false)} titulo="Seu mimo do varal"
         rodape={<div className={estilos.acoes}>
+          {premiado && (
+            <a
+              href={linkWhatsAppAtelie(`Olá! Gostaria de consultar o cupom ${premiado.codigo} que ganhei no Varal de Roupinhas.`)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={botaoContorno}
+            >
+              Consultar pelo WhatsApp
+            </a>
+          )}
           <button type="button" className={botaoEscuro} onClick={() => void copiar()}>
             {copiado ? <><Check size={18} aria-hidden /> Cupom copiado</> : <><Copy size={18} aria-hidden /> Copiar cupom</>}
           </button>
@@ -317,7 +328,7 @@ export function Varal() {
             <p className={estilos.miudos}>
               <span>Válido até {new Date(premiado.validoAte).toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(".", "")}</span>
               {premiado.minimoCentavos > 0 && <span>mínimo de R$ {(premiado.minimoCentavos / 100).toLocaleString("pt-BR", premiado.minimoCentavos % 100 ? { minimumFractionDigits: 2 } : undefined)}</span>}
-              <span>já está na sua sacola</span>
+              <span>informe à equipe pelo WhatsApp</span>
             </p>
             <p aria-live="polite" className={estilos.copiadoAviso}>{copiado ? "Cupom copiado." : ""}</p>
           </div>

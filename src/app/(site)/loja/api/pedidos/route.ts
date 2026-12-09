@@ -5,6 +5,7 @@ import { chaveIp, conferirOrigem, erroDaApi, exigirCliente, exigirGravacao, lerJ
 import { EMPRESA } from "@/loja/lib/empresa";
 import { ORIGEM_LOJA } from "@/lib/hosts";
 import { origemDaRequisicao } from "@/loja/lib/rastreamento/origem";
+import { MODULOS } from "@/loja/lib/modulos";
 
 // POST /api/pedidos {itens, cupom?, local?, retirar?, observacoes?}: cria o pedido da cliente logada.
 // Os itens chegam como na sacola (produto, opção e quantidade, sem preço); os valores "a partir de" são
@@ -14,6 +15,9 @@ export const runtime = "nodejs";
 export const maxDuration = 30;
 
 export async function POST(request: Request) {
+  if (!MODULOS.pedidosNaLoja) {
+    return Response.json({ ok: false, erro: "Faça seu pedido com o ateliê pelo WhatsApp." }, { status: 410, headers: SEM_CACHE });
+  }
   try {
     conferirOrigem(request);
     exigirGravacao();

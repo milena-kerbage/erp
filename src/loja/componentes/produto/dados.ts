@@ -1,6 +1,7 @@
 import type { NomeIcone, TomMidia } from "@/loja/componentes/inicio/Midia";
 import type { Produto } from "@/loja/lib/catalogo/exemplos";
 import { AVISO_FICHA, type GrupoFicha } from "@/loja/lib/catalogo/fichas";
+import { fotosDaVitrine } from "@/loja/lib/catalogo/fotos";
 
 // Dados de apresentação da página de produto e do card da listagem (lululemon-pdp.md), calculados no
 // servidor a partir do catálogo: nome dividido (variação em cinza), fotos da galeria, cores, textos
@@ -37,12 +38,6 @@ const ICONES_POR_RAIZ: Record<string, NomeIcone[]> = {
   maternidade: ["bolsa", "presente", "coracao", "agulha", "borboleta"],
 };
 
-function hash(texto: string): number {
-  let valor = 0;
-  for (const letra of texto) valor = (valor * 31 + letra.charCodeAt(0)) >>> 0;
-  return valor;
-}
-
 export function raizDe(produto: Pick<Produto, "caminho">): string {
   return produto.caminho.split("/").filter(Boolean)[0] ?? "";
 }
@@ -51,29 +46,21 @@ export function corAtualDe(produto: Pick<Produto, "irmaos" | "slug" | "atributos
   return produto.irmaos?.itens.find((irmao) => irmao.slug === produto.slug)?.rotulo ?? produto.atributos.cor?.[0];
 }
 
-// De 4 a 6 fotos por produto (estável pelo slug), em tons diferentes, para a navegação fazer sentido.
 export function fotosDoProduto(produto: Pick<Produto, "slug" | "nome" | "caminho" | "imagens" | "irmaos" | "atributos">): FotoGaleria[] {
   const cor = corAtualDe(produto);
   const tomCor = (cor && TOM_DA_COR[cor]) || "linho";
   const icones = ICONES_POR_RAIZ[raizDe(produto)] ?? ICONES_POR_RAIZ.enxoval;
-  if (produto.imagens?.length) {
-    return produto.imagens.map((imagem, indice) => ({
+  const fotos = fotosDaVitrine(produto);
+  if (fotos.length > 0) {
+    return fotos.map((imagem, indice) => ({
       src: imagem.src,
       alt: imagem.alt,
       tom: tomCor,
-      icone: icones[indice % icones.length],
+      icone: icones[indice],
       principal: indice === 0,
     }));
   }
-  const total = 4 + (hash(produto.slug) % 3);
-  const tons: TomMidia[] = [tomCor, "linho", "areia", "salviaClara", tomCor === "linho" ? "cru" : "branco"];
-  const deslocamento = hash(produto.nome) % icones.length;
-  return Array.from({ length: total }, (_, indice) => ({
-    alt: `${produto.nome}, foto ${indice + 1} de ${total}`,
-    tom: indice === 0 ? tomCor : tons[(indice - 1) % tons.length],
-    icone: icones[(indice + deslocamento) % icones.length],
-    principal: indice === 0,
-  }));
+  return [{ alt: produto.nome, tom: tomCor, icone: icones[0], principal: true }];
 }
 
 // Cores para as bolinhas: a mesma peça em outras cores (irmãos, com link) ou, sem irmãos, as cores
@@ -82,8 +69,6 @@ export function fotosDoProduto(produto: Pick<Produto, "slug" | "nome" | "caminho
 // §2): nome, preço, selo e as fotos (ou mídias de espera) do produto-irmão. A página de produto não usa.
 export type VarianteCor = { slug: string; nome: string; nomeBase: string; nomeVariacao?: string; preco: string; selo?: string; fotos: FotoGaleria[] };
 export type CorProduto = { rotulo: string; slug?: string; atual: boolean; novo?: boolean; variante?: VarianteCor };
-
-const FOTOS_DO_CARD = 4;
 
 export function coresDe(
   produto: Pick<Produto, "irmaos" | "slug" | "atributos" | "caminho">,
@@ -99,7 +84,7 @@ export function coresDe(
       const fotos = fotosDoProduto({ slug: irmao.slug, nome: irmao.nome, caminho: irmao.caminho ?? produto.caminho, imagens: irmao.imagens, irmaos, atributos: {} });
       return {
         ...cor,
-        variante: { slug: irmao.slug, nome: irmao.nome, nomeBase: base, nomeVariacao: variacao, preco: irmao.preco, selo: irmao.selo, fotos: fotos.slice(0, FOTOS_DO_CARD) },
+        variante: { slug: irmao.slug, nome: irmao.nome, nomeBase: base, nomeVariacao: variacao, preco: irmao.preco, selo: irmao.selo, fotos },
       };
     });
   }
@@ -188,7 +173,14 @@ const GRUPOS_TECIDO = new Set(["Tecido e enchimento", "Cuidados"]);
 
 export function abasDe(produto: Pick<Produto, "ficha" | "pecas">): AbaDetalhes[] {
   return [
-    { chave: "detalhes", titulo: "Detalhes", grupos: produto.ficha.filter((grupo) => !GRUPOS_TECIDO.has(grupo.titulo)) },
+    {
+      chave: "detalhes",
+      titulo: "Detalhes",
+      grupos: produto.ficha.filter((grupo) => !GRUPOS_TECIDO.has(grupo.titulo)).map((grupo) => ({
+        ...grupo,
+        itens: grupo.itens.map(([rotulo, valor]) => [/^cores?(?: disponíveis)?$/i.test(rotulo) ? "Paleta de referência" : rotulo, valor]),
+      })),
+    },
     { chave: "tecido", titulo: "Tecido e cuidados", grupos: produto.ficha.filter((grupo) => GRUPOS_TECIDO.has(grupo.titulo)), nota: AVISO_FICHA },
   ];
 }
