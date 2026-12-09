@@ -322,8 +322,8 @@ test('catálogo público: capa na ordem do ERP e um detalhe distinto por produto
   const catalogo = await lerCatalogoDoBanco();
   const publicado = catalogo.produtos.find((produto) => produto.slug === alvo.slug);
   assert.deepEqual(publicado.imagens, [
-    { src: src(ids[1]), alt: arquivos[1].alt, tipo: 'principal' },
-    { src: src(ids[3]), alt: arquivos[3].alt, tipo: 'detalhe' },
+    { src: src(ids[1]), alt: arquivos[1].alt, tipo: 'principal', largura: 32, altura: 32 },
+    { src: src(ids[3]), alt: arquivos[3].alt, tipo: 'detalhe', largura: 32, altura: 32 },
   ]);
   const irmao = catalogo.produtos.find((produto) => produto.slug !== alvo.slug && produto.irmaos?.itens.some((item) => item.slug === alvo.slug));
   assert.deepEqual(irmao.irmaos.itens.find((item) => item.slug === alvo.slug).imagens, publicado.imagens);
