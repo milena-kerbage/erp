@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { type KeyboardEvent, useState } from "react";
 import { css, cx } from "styled-system/css";
 import { CaretRight, X } from "@/loja/componentes/icones";
@@ -82,6 +83,7 @@ export function GavetaDetalhes({ nome, sku, abas, larguraTotal = false }: { nome
                 </ul>
               </section>
             ))}
+            {aba.chave === "tecido" && <Link href="/ajuda/tecidos-e-cuidados" className={linkCuidados}>Ver orientações de lavagem e cuidados</Link>}
             {aba.nota && <p className={nota}>{aba.nota}</p>}
           </div>
 
@@ -101,7 +103,7 @@ const linha = css({
   alignItems: "center",
   justifyContent: "space-between",
   w: "full",
-  minH: "[60px]",
+  minH: "[48px]",
   borderBottomWidth: "1px",
   borderColor: "borda",
   fontSize: "sm",
@@ -196,7 +198,8 @@ const lista = css({
   "& li::marker": { color: "escuro" },
 });
 
-const nota = css({ mt: "10", fontSize: "sm", lineHeight: "texto", color: "textoSuave" });
+const linkCuidados = css({ display: "inline-block", mt: "4", color: "marcaTexto", fontSize: "sm", textDecoration: "underline" });
+const nota = css({ mt: "6", fontSize: "sm", lineHeight: "texto", color: "textoSuave" });
 
 const fechar = css({
   position: "absolute",

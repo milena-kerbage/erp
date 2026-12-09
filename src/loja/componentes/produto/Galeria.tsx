@@ -230,6 +230,6 @@ const secaoCompacta = css({ position: "relative", minW: "0" });
 const molduraCompacta = css({ position: "relative", overflow: "hidden", borderRadius: { desktop: "cartao" } });
 const trilhoCompacto = css({ position: "relative" });
 const slideCompacto = css({ w: "full" });
-const quadroCompacto = css({ w: "full", aspectRatio: "[var(--proporcao-foto)]", bg: "fundoSutil" });
+const quadroCompacto = css({ w: "full", aspectRatio: "[var(--proporcao-foto)]", maxH: { desktop: "[850px]" }, bg: "fundoSutil" });
 const controlesCompactos = css({ right: { base: "3", desktop: "5" } });
 const setasCompactas = css({ display: "inline-flex" });

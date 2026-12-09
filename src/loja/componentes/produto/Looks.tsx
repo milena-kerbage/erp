@@ -76,7 +76,7 @@ export function Looks({ looks, href }: { looks: Look[]; href: string }) {
         <ul id="grade-look" role="tabpanel" aria-live="polite" aria-label={look.titulo} className={grade}>
           {look.pecas.slice(0, 4).map((peca) => (
             <li key={peca.slug} className={cx("group", css({ position: "relative" }))}>
-              <FotoSlide foto={peca.foto} sizes="(min-width: 992px) 22vw, 50vw" className={css({ aspectRatio: "[5 / 6]" })} />
+              <FotoSlide foto={peca.foto} sizes="(min-width: 992px) 22vw, 50vw" className={css({ aspectRatio: "square" })} />
               <p className={nomePeca}>
                 <Link href={`/produto/${peca.slug}`} className={linkCobre}>
                   {peca.nome}
@@ -118,7 +118,7 @@ export function Looks({ looks, href }: { looks: Look[]; href: string }) {
 const secao = css({
   display: "grid",
   gridTemplateColumns: { base: "minmax(0, 1fr)", desktop: "repeat(2, minmax(0, 1fr))" },
-  my: { base: "16", desktop: "24" },
+  my: { base: "8", desktop: "10" },
   scrollMarginTop: "20",
 });
 
@@ -126,9 +126,9 @@ const painelEscuro = css({
   display: { base: "none", desktop: "flex" },
   flexDirection: "column",
   overflow: "hidden",
-  minH: "[640px]",
-  px: "10",
-  pt: "10",
+  minH: "[300px]",
+  px: "6",
+  pt: "6",
   bg: "escuro",
   color: "fundo",
 });
@@ -165,15 +165,15 @@ const tituloLook = css({
   "&[data-distancia='1']": { opacity: "[0.35]" },
 });
 
-const painelClaro = css({ bg: { base: "fundo", desktop: "fundoProduto" }, px: { base: "3", md: "5", desktop: "10" }, py: { desktop: "10" }, alignContent: "center" });
+const painelClaro = css({ bg: { base: "fundo", desktop: "fundoProduto" }, px: { base: "3", md: "5", desktop: "6" }, py: { desktop: "6" }, alignContent: "center" });
 
 const tituloCelular = css({ display: { desktop: "none" }, fontSize: "blocoTablet", fontWeight: "normal", lineHeight: "bloco", letterSpacing: "bloco", color: "escuro" });
 
 const abas = css({
   display: { base: "flex", desktop: "none" },
   gap: "6",
-  mt: "6",
-  mb: "6",
+  mt: "3",
+  mb: "3",
   overflowX: "auto",
   scrollbarWidth: "none",
   borderBottomWidth: "1px",
@@ -193,7 +193,7 @@ const aba = css({
   _focusVisible: { outline: "none", boxShadow: "anelFoco" },
 });
 
-const grade = css({ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: { base: "3", desktop: "4" } });
+const grade = css({ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: { base: "3", desktop: "4" }, maxW: { desktop: "[500px]" }, mx: "auto" });
 
 const nomePeca = css({ mt: "2", fontSize: "sm", fontWeight: "medium", lineHeight: "texto", color: "escuro", lineClamp: "2" });
 const precoPeca = css({ fontSize: "sm", lineHeight: "texto", color: "textoSuave" });
@@ -211,7 +211,7 @@ const rodape = css({
   justifyContent: "space-between",
   gap: "4",
   px: { base: "3", md: "5", desktop: "6" },
-  pt: "6",
+  pt: "4",
 });
 
 const controles = css({ display: { base: "none", desktop: "flex" }, alignItems: "center", gap: "3" });

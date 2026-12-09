@@ -17,7 +17,7 @@ import { FotoSlide } from "./FotoSlide";
 export function Destaques({ frase, destaques, fotos }: { frase: string; destaques: Destaque[]; fotos: FotoGaleria[] }) {
   const itens = useRef<Array<HTMLLIElement | null>>([]);
   const [ativo, setAtivo] = useState(0);
-  const grandes = destaques.map((_, indice) => fotos[(indice + 1) % fotos.length]);
+  const grandes = fotos.slice(0, 2);
 
   useEffect(() => {
     const observador = new IntersectionObserver(
@@ -41,7 +41,7 @@ export function Destaques({ frase, destaques, fotos }: { frase: string; destaque
       <div className={split}>
         <div className={esquerda}>
           {grandes.map((foto, indice) => (
-            <div key={`grande-${destaques[indice].chave}`} data-ativo={indice === ativo || undefined} className={camada}>
+            <div key={foto.src ?? indice} data-ativo={indice === Math.min(ativo, grandes.length - 1) || undefined} className={camada}>
               <FotoSlide foto={{ ...foto, principal: false }} sizes="(min-width: 992px) 50vw, 100vw" parallax className={css({ w: "full", h: "full" })} />
             </div>
           ))}
@@ -54,7 +54,7 @@ export function Destaques({ frase, destaques, fotos }: { frase: string; destaque
                 itens.current[indice] = elemento;
               }}
               data-indice={indice}
-              className={css({ w: "[330px]", maxW: "full" })}
+              className={css({ w: "full" })}
             >
               <Cartao destaque={destaque} />
             </li>
@@ -78,20 +78,24 @@ export function Destaques({ frase, destaques, fotos }: { frase: string; destaque
 function Cartao({ destaque }: { destaque: Destaque }) {
   return (
     <article className="group">
-      <Midia tom={destaque.tom} icone={destaque.icone} zoom className={css({ aspectRatio: "[4 / 5]" })} />
-      <h3 className={tituloCartao}>{destaque.titulo}</h3>
-      <p className={textoCartao}>{destaque.texto}</p>
+      <div className={cartao}>
+        <Midia tom={destaque.tom} icone={destaque.icone} zoom className={fotoCartao} />
+        <div>
+          <h3 className={tituloCartao}>{destaque.titulo}</h3>
+          <p className={textoCartao}>{destaque.texto}</p>
+        </div>
+      </div>
     </article>
   );
 }
 
-const secao = css({ my: { base: "16", desktop: "24" } });
+const secao = css({ my: { base: "7", desktop: "10" } });
 
 const titulo = css({
-  maxW: "[16ch]",
+  maxW: "[40ch]",
   px: { base: "3", md: "5", desktop: "6" },
-  mb: { base: "8", desktop: "12" },
-  fontSize: { base: "destaque", md: "secaoTablet", desktop: "secao" },
+  mb: { base: "4", desktop: "6" },
+  fontSize: { base: "destaque", md: "subtitulo", desktop: "blocoTablet" },
   fontWeight: "normal",
   lineHeight: { base: "subtitulo", md: "titulo" },
   letterSpacing: { md: "titulo" },
@@ -103,9 +107,9 @@ const split = css({ display: { base: "block", desktop: "grid" }, gridTemplateCol
 
 const esquerda = css({
   position: { base: "relative", desktop: "sticky" },
-  top: "0",
-  h: { base: "auto", desktop: "[100vh]" },
-  aspectRatio: { base: "[5 / 6]", md: "[4 / 3]", desktop: "auto" },
+  top: { desktop: "[80px]" },
+  h: { base: "auto", desktop: "[clamp(320px, 42vw, 520px)]" },
+  aspectRatio: { base: "[4 / 3]", md: "[16 / 9]", desktop: "auto" },
   // clip (não hidden): não vira contêiner de rolagem, e a view-timeline do parallax segue a página.
   overflow: "clip",
   bg: "fundoProduto",
@@ -124,16 +128,17 @@ const camada = css({
 const direita = css({
   display: { base: "none", desktop: "flex" },
   flexDirection: "column",
-  alignItems: "center",
-  gap: "40",
-  py: "[20vh]",
+  gap: "5",
+  p: "6",
 });
 
-const tituloCartao = css({ mt: { base: "4", desktop: "6" }, fontSize: { base: "destaque", desktop: "subtitulo" }, fontWeight: "normal", lineHeight: "subtitulo", color: "escuro" });
+const cartao = css({ display: "grid", gridTemplateColumns: "[minmax(70px, 1fr) minmax(0, 2fr)]", alignItems: "center", gap: "3" });
+const fotoCartao = css({ aspectRatio: "square" });
+const tituloCartao = css({ fontSize: { base: "md", desktop: "destaque" }, fontWeight: "medium", lineHeight: "subtitulo", color: "escuro" });
 
 const textoCartao = css({ mt: "2", fontSize: { base: "sm", desktop: "md" }, lineHeight: "texto", color: "texto" });
 
-const celular = css({ display: { base: "block", desktop: "none" }, mt: "8" });
+const celular = css({ display: { base: "block", desktop: "none" }, mt: "4" });
 
 const trilho = css({ gap: "3", px: { base: "3", md: "5" }, scrollPaddingInline: { base: "3", md: "5" } });
 

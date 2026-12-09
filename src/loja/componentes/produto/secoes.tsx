@@ -23,7 +23,7 @@ const rotulo = css({ fontSize: "sm", fontWeight: "medium", lineHeight: "texto", 
 
 export function PensadoPara({ uso }: { uso: string }) {
   return (
-    <section aria-labelledby="titulo-pensado" className={cx(recuo, revelarAoRolar, css({ mt: { base: "12", desktop: "16" } }))}>
+    <section aria-labelledby="titulo-pensado" className={cx(recuo, revelarAoRolar, css({ mt: { base: "6", desktop: "10" } }))}>
       <h2 id="titulo-pensado" className={rotulo}>
         Pensado para
       </h2>
@@ -35,7 +35,7 @@ export function PensadoPara({ uso }: { uso: string }) {
 // Uso em 40/48 (−2%); ~32 no celular.
 const textoUso = css({
   mt: "2",
-  fontSize: { base: "blocoTablet", desktop: "bloco" },
+  fontSize: { base: "destaque", desktop: "subtitulo" },
   fontWeight: "normal",
   lineHeight: "bloco",
   letterSpacing: "bloco",
@@ -45,7 +45,7 @@ const textoUso = css({
 // Parágrafo enorme (64/70.4, −4%) em ~60% da largura; 36/40 no celular.
 export function PorQueVaiAmar({ texto }: { texto: string }) {
   return (
-    <section aria-labelledby="titulo-amar" className={cx(recuo, revelarAoRolar, css({ mt: { base: "12", desktop: "24" } }))}>
+    <section aria-labelledby="titulo-amar" className={cx(recuo, revelarAoRolar, css({ my: { base: "6", desktop: "8" } }))}>
       <h2 id="titulo-amar" className={rotulo}>
         Por que você vai amar
       </h2>
@@ -55,11 +55,10 @@ export function PorQueVaiAmar({ texto }: { texto: string }) {
 }
 
 const textoGrande = css({
-  mt: "4",
-  maxW: { desktop: "[60%]" },
-  fontSize: { base: "4xl", md: "secaoTablet", desktop: "secao" },
-  lineHeight: "titulo",
-  letterSpacing: "titulo",
+  mt: "2",
+  maxW: "[75ch]",
+  fontSize: { base: "md", md: "lg", desktop: "xl" },
+  lineHeight: "texto",
   color: "escuro",
   textWrap: "pretty",
 });
@@ -95,16 +94,15 @@ const faixa = css({
   flexDirection: { base: "column", md: "row" },
   alignItems: { base: "flex-start", md: "center" },
   justifyContent: "space-between",
-  gap: "6",
-  minH: { desktop: "[192px]" },
-  mt: { base: "16", desktop: "24" },
+  gap: "4",
+  mt: { base: "7", desktop: "10" },
   px: { base: "3", md: "5", desktop: "6" },
-  py: { base: "10", desktop: "8" },
+  py: { base: "5", desktop: "6" },
   bg: "fundoProduto",
 });
 
 const tituloFaixa = css({
-  fontSize: { base: "4xl", md: "secaoTablet", desktop: "secao" },
+  fontSize: { base: "destaque", md: "subtitulo", desktop: "blocoTablet" },
   fontWeight: "normal",
   lineHeight: "titulo",
   letterSpacing: "titulo",
@@ -115,12 +113,12 @@ const tituloFaixa = css({
 // rolagem (parallax por view-timeline, lululemon-animacoes-edicao.md §1).
 export function HeroLinha({ linha }: { linha: string }) {
   return (
-    <section aria-label={`Linha ${linha}`} className={css({ position: "relative", mt: { base: "16", desktop: "24" } })}>
-      <Midia tom="salvia" icone="agulha" iconeNoAlto parallax className={css({ h: { base: "[120vw]", md: "[80vh]" }, maxH: "[900px]" })} />
+    <section aria-label={`Linha ${linha}`} className={css({ position: "relative", mt: { base: "7", desktop: "10" } })}>
+      <Midia tom="salvia" icone="agulha" iconeNoAlto parallax className={css({ h: { base: "[180px]", md: "[240px]", desktop: "[300px]" } })} />
       <span aria-hidden className={scrim} />
       <div className={conteudoHero}>
         <p className={css({ fontSize: "sm", fontWeight: "medium", letterSpacing: "normal" })}>Linha</p>
-        <p className={css({ mt: "2", fontSize: { base: "heroCelular", md: "secao" }, lineHeight: "titulo", letterSpacing: "titulo" })}>{linha}</p>
+        <p className={css({ mt: "2", fontSize: { base: "blocoTablet", md: "secaoTablet" }, lineHeight: "titulo", letterSpacing: "titulo" })}>{linha}</p>
       </div>
     </section>
   );
@@ -143,8 +141,8 @@ const conteudoHero = css({
 export function VoceTambem({ produtos }: { produtos: Produto[] }) {
   if (produtos.length === 0) return null;
   return (
-    <section aria-labelledby="titulo-gostar" className={cx(revelarAoRolar, css({ my: { base: "16", desktop: "24" }, containerType: "inline-size" }))}>
-      <div className={css({ px: { base: "3", md: "5", desktop: "6" }, mb: { base: "8", desktop: "12" } })}>
+    <section aria-labelledby="titulo-gostar" className={cx(revelarAoRolar, css({ my: { base: "8", desktop: "10" }, containerType: "inline-size" }))}>
+      <div className={css({ px: { base: "3", md: "5", desktop: "6" }, mb: { base: "4", desktop: "6" } })}>
         <h2 id="titulo-gostar" className={tituloFaixa}>
           Você também pode gostar
         </h2>
@@ -153,7 +151,7 @@ export function VoceTambem({ produtos }: { produtos: Produto[] }) {
       <Carrossel rotulo="Você também pode gostar" classeTrilho={trilho} classeSetas={css({ px: { base: "3", md: "5", desktop: "6" } })}>
         {produtos.map((produto) => (
           <li key={produto.slug} className={item}>
-            <CardProduto produto={produto} sizes="(min-width: 992px) 22vw, (min-width: 768px) 42vw, 72vw" />
+            <CardProduto produto={produto} detalharTecido={false} sizes="(min-width: 992px) 22vw, (min-width: 768px) 42vw, 72vw" />
           </li>
         ))}
       </Carrossel>

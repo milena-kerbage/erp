@@ -112,7 +112,7 @@ export function usoDe(produto: Pick<Produto, "caminho" | "trilha">): string {
 
 // Nome da linha (hero editorial): o tema ("Jardim", "Nuvens") ou o tecido ("Tricô", "Linho").
 export function linhaDe(produto: Pick<Produto, "atributos" | "trilha">): string {
-  return produto.atributos.tema?.[0] ?? produto.atributos.tecido?.[0] ?? produto.trilha.at(-1)?.rotulo ?? "Ateliê";
+  return produto.atributos.tema?.[0] ?? produto.trilha.at(-1)?.rotulo ?? "Ateliê";
 }
 
 function valorDaFicha(ficha: GrupoFicha[], grupo: string, item: string): string | undefined {
@@ -123,20 +123,14 @@ function valorDaFicha(ficha: GrupoFicha[], grupo: string, item: string): string 
 export type Destaque = { chave: string; titulo: string; texto: string; tom: TomMidia; icone: NomeIcone };
 
 export function destaquesDe(produto: Pick<Produto, "ficha" | "personalizacao" | "atributos">): Destaque[] {
-  const composicao = valorDaFicha(produto.ficha, "Tecido e enchimento", "Composição");
-  const acabamento = valorDaFicha(produto.ficha, "Tecido e enchimento", "Acabamento");
-  const enchimento = valorDaFicha(produto.ficha, "Tecido e enchimento", "Enchimento");
   const disponibilidade = valorDaFicha(produto.ficha, "Prazo e personalização", "Disponibilidade") ?? "Sob encomenda";
   const prazo = valorDaFicha(produto.ficha, "Prazo e personalização", "Prazo de produção");
   const entrega = valorDaFicha(produto.ficha, "Prazo e personalização", "Entrega");
-  const tecido = [composicao, acabamento && `Acabamento: ${acabamento.toLowerCase()}`, enchimento && `Enchimento: ${enchimento.toLowerCase()}`]
-    .filter(Boolean)
-    .join(". ");
   return [
     {
-      chave: "tecido",
-      titulo: produto.atributos.tecido?.[0] ?? "O tecido",
-      texto: tecido ? `${tecido}.` : "A composição completa está em Tecido e cuidados.",
+      chave: "cuidados",
+      titulo: "Cuidados com a peça",
+      texto: "Siga as orientações da etiqueta e consulte Tecidos e cuidados para conservar as peças e os bordados.",
       tom: "linho",
       icone: "novelo",
     },
@@ -160,7 +154,7 @@ export function destaquesDe(produto: Pick<Produto, "ficha" | "personalizacao" | 
       titulo: disponibilidade,
       texto: prazo || entrega
         ? [prazo, entrega].filter(Boolean).join(". ") + "."
-        : "Feito para você: 15 a 25 dias úteis de produção, com entrega para todo o Brasil ou retirada no ateliê.",
+        : "Combine a previsão de produção e de entrega com o ateliê pelo WhatsApp.",
       tom: "areia",
       icone: "caminhao",
     },
