@@ -51,8 +51,8 @@ export default function InspiracaoDeQuartos() {
           <ul className={grade}>
             {projetos.filter((projeto) => projeto.tema === id).map((projeto) => (
                 <li key={projeto.id} className={cartao}>
-                  <div className={css({ position: "relative", aspectRatio: "[5 / 4]", bg: "fundoSutil" })}>
-                    <Image {...projeto.foto} fill sizes="(min-width: 992px) 32vw, (min-width: 640px) 50vw, 100vw" className={css({ objectFit: "contain" })} />
+                  <div className={css({ position: "relative", aspectRatio: "[5 / 4]" })}>
+                    <Image {...projeto.foto} fill sizes="(min-width: 992px) 32vw, (min-width: 640px) 50vw, 100vw" className={css({ objectFit: "cover" })} />
                   </div>
                   <div className={css({ display: "grid", gap: "2", p: "4" })}>
                     <h3 className={css({ fontWeight: "semibold", color: "escuro" })}>{projeto.nome}</h3>
@@ -81,6 +81,6 @@ const titulo = css({ fontFamily: "titulo", fontSize: { base: "3xl", desktop: "4x
 const apoio = css({ mt: "3", fontSize: "sm", lineHeight: "relaxed", color: "texto" });
 const atalho = css({ px: "4", py: "2", borderRadius: "pilula", borderWidth: "1px", borderColor: "borda", fontSize: "sm", color: "escuro", _hover: { bg: "fundoSutil" } });
 const grade = css({ display: "grid", gap: "4", gridTemplateColumns: { base: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))", desktop: "repeat(3, minmax(0, 1fr))" } });
-const cartao = css({ display: "grid", overflow: "hidden", borderRadius: "cartao", bg: "superficie", borderWidth: "1px", borderColor: "borda" });
+const cartao = css({ display: "grid", overflow: "hidden", borderRadius: "cartao", bg: "superficie" });
 const amostra = css({ w: "4", h: "4", borderRadius: "full", borderWidth: "1px", borderColor: "borda" });
 const whatsapp = css({ display: "inline-flex", alignItems: "center", gap: "2", mt: "1", fontSize: "sm", color: "marcaTexto", _hover: { textDecoration: "underline" } });
