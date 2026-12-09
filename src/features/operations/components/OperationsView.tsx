@@ -1,7 +1,7 @@
 "use client";
 import { formatPhone } from "@/features/leads/format";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArchiveIcon, ArrowClockwiseIcon, ArrowCounterClockwiseIcon, CalendarBlankIcon, CheckIcon, ClipboardTextIcon, PencilSimpleIcon, PlusIcon } from "@phosphor-icons/react";
+import { ArchiveIcon, ArrowClockwiseIcon, ArrowCounterClockwiseIcon, CalendarBlankIcon, CheckIcon, ClipboardTextIcon, PencilSimpleIcon, PlusIcon, PrinterIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { TextField } from "@/components/ui/TextField";
@@ -141,7 +141,9 @@ export function OperationsView({ resource, section }: { resource: Resource; sect
     } catch (caught) { setError(requestError(caught)); } finally { setLoading(false); }
   }
   function rowActions(record: OperationRecord) {
-    return <Actions>{record.archivedAt ? <Button size="sm" variant="secondary" icon={ArrowCounterClockwiseIcon} disabled={pendingAction} onClick={() => void archive(record, true)}>Restaurar</Button> : <>
+    return <Actions>
+      {resource === "orcamentos" && <Button size="sm" variant="secondary" icon={PrinterIcon} href={`/orcamentos/${encodeURIComponent(record.id)}/imprimir`} target="_blank" rel="noopener noreferrer">Imprimir / salvar PDF</Button>}
+      {record.archivedAt ? <Button size="sm" variant="secondary" icon={ArrowCounterClockwiseIcon} disabled={pendingAction} onClick={() => void archive(record, true)}>Restaurar</Button> : <>
       {resource === "agenda" && record.kind === "task" && !["completed", "cancelled"].includes(String(record.status)) && <Button size="sm" variant="secondary" icon={CheckIcon} disabled={pendingAction} onClick={() => void completeTask(record)}>Concluir tarefa</Button>}
       {resource !== "movimentacoes" && <Button size="sm" variant="ghost" icon={PencilSimpleIcon} onClick={() => openEditor(record)}>Editar</Button>}
       {resource === "orcamentos" && record.status === "accepted" && <Button size="sm" variant="secondary" icon={ClipboardTextIcon} onClick={() => setCreatingOrder({ title: String(record.title), leadId: String(record.leadId), orcamentoId: record.id, total: Number(record.total), dueDate: String(record.validUntil || currentDay()), status: "confirmed" })}>Criar pedido</Button>}

@@ -4,7 +4,7 @@ import { mkdtemp, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { closeDatabases } from '../src/lib/database.ts';
-import { workspaceSnapshot, updatePreferences, createFunnel, updateFunnel, deleteFunnel, reorderFunnels, createLead, updateLead, archiveLead, leadsSnapshot, addNote, erpDB, createRecord, updateRecord, archiveRecord, listRecords, reports, ERPError, getLead, getRecord, getFunnel, pageFromURL, archiveFilterFromURL, reportPeriodFromURL } from '../src/lib/erp/core.ts';
+import { workspaceSnapshot, updatePreferences, createFunnel, updateFunnel, deleteFunnel, reorderFunnels, createLead, updateLead, archiveLead, leadsSnapshot, addNote, erpDB, createRecord, updateRecord, archiveRecord, listRecords, reports, ERPError, getLead, getRecord, quoteForPrinting, getFunnel, pageFromURL, archiveFilterFromURL, reportPeriodFromURL } from '../src/lib/erp/core.ts';
 
 let directory;
 let engine, socket;
@@ -109,6 +109,12 @@ test('orçamentos calculam itens/desconto em centavos e vínculos preservam clie
  assert.equal(order.total,1000.50);
  await updateRecord('orcamentos',budget.id,{revision:2,record:{discount:20}},actor);
  const editedOrder=await updateRecord('pedidos',order.id,{revision:1,record:{notes:'Entrega confirmada'}},actor);assert.equal(editedOrder.record.total,1000.50);
+ const proposal=await quoteForPrinting(budget.id);
+ assert.equal(proposal.customerName,contact.name);
+ assert.equal(proposal.record.total,1030.50);
+ assert.equal(proposal.record.discount,20);
+ assert.deepEqual(proposal.record.items,budget.items);
+ await rejects(()=>quoteForPrinting(order.id),'NOT_FOUND');
  await rejects(()=>updateRecord('pedidos',order.id,{revision:2,record:{total:1}},actor),'CONTRACTED_TOTAL_IMMUTABLE');
  await createRecord('producao',{record:{title:'Corte do vestido',pedidoId:order.id,owner:'Modelista'}},actor);
  await rejects(()=>archiveRecord('pedidos',order.id,2,actor),'RECORD_IN_USE');

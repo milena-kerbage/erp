@@ -466,6 +466,14 @@ async function moveStock(data: Json, multiplier: 1|-1) {
   await erpDB().prepare('UPDATE records SET data_json = ?, revision = revision + 1, updated = ? WHERE id = ? AND revision = ?').run(JSON.stringify(material),Date.now(),String(row.id),Number(row.revision));
 }
 export async function getRecord(resourceValue: unknown,id: string,includeArchived=false) { const resource=resourceName(resourceValue); await initializeERP(); return {record:recordDTO(await requireRecord(resource,id,includeArchived))}; }
+export async function quoteForPrinting(id: string) {
+  await initializeERP();
+  return erpDB().transaction(async () => {
+    const record = recordDTO(await requireRecord('orcamentos', id, true)) as ERPRecord<'orcamentos'>;
+    const customer = leadDTO(await requireLead(record.leadId, true));
+    return { record, customerName: customer.name };
+  });
+}
 export async function listRecords(resourceValue: unknown, includeArchived: ArchiveFilter=false,page?: ERPPage) {
   const resource=resourceName(resourceValue); await initializeERP();
   if (page) validatePage(page);
