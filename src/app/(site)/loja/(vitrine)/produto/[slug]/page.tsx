@@ -104,12 +104,9 @@ export default async function PaginaProduto({ params }: PageProps<"/loja/produto
 const pagina = css({ overflowX: "clip", bg: "fundo" });
 const abertura = css({
   display: "grid",
-  gridTemplateColumns: { base: "minmax(0, 1fr)", desktop: "[minmax(0, 1fr) token(sizes.painelCompra)]" },
-  gap: { base: "3", desktop: "5" },
+  gridTemplateColumns: { base: "minmax(0, 1fr)", desktop: "[minmax(0, 1fr) max(22rem, 30%)]" },
+  gap: { base: "3", desktop: "0" },
   alignItems: "start",
-  maxW: "[1280px]",
-  mx: "auto",
   pt: { desktop: "4" },
-  px: { desktop: "6" },
 });
-const painel = css({ minW: "0", px: { base: "4", desktop: "0" }, pb: "3" });
+const painel = css({ minW: "0", px: { base: "4", desktop: "6" }, pt: { desktop: "8" }, pb: "3" });

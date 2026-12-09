@@ -19,11 +19,6 @@ export function Galeria({ nome, fotos, temComplementos = false, compacta = false
   const [noFim, setNoFim] = useState(false);
   const [aberto, setAberto] = useState<number | null>(null);
   const total = fotos.length;
-  const sizes = compacta
-    ? total > 1
-      ? "(min-width: 1280px) 385px, (min-width: 992px) calc(50vw - 255px), 100vw"
-      : "(min-width: 1280px) 772px, (min-width: 992px) calc(100vw - 508px), 100vw"
-    : "(min-width: 992px) 44vw, (min-width: 768px) 50vw, 100vw";
 
   const medir = useCallback(() => {
     const elemento = trilho.current;
@@ -72,9 +67,9 @@ export function Galeria({ nome, fotos, temComplementos = false, compacta = false
                 <FotoSlide
                   foto={foto}
                   tingir
-                  sizes={sizes}
+                  sizes={compacta ? tamanhosProduto[total === 1 ? "unica" : indice === 0 ? "capa" : "detalhe"] : tamanhosProjeto}
                   preload={indice === 0}
-                  className={quadro}
+                  className={compacta ? quadroProduto : quadro}
                 />
               </button>
             </li>
@@ -182,6 +177,10 @@ const botaoFoto = css({
 });
 
 const quadro = css({ w: "full", aspectRatio: "[5 / 6]" });
+const quadroProduto = cx(quadro, css({
+  // No desktop, as duas fotos têm a mesma altura, definida pelo espaço abaixo do cabeçalho.
+  h: { desktop: "[clamp(32rem, calc(100svh - token(sizes.topoCabecalho) - token(spacing.4)), 52rem)]" },
+}));
 
 const expandir = css({ position: "absolute", top: "3", right: "3", zIndex: "[2]", display: { desktop: "none" } });
 
@@ -231,11 +230,11 @@ const progresso = css({ display: { base: "block", desktop: "none" }, h: "[1px]",
 const segmento = css({ display: "block", h: "full", bg: "escuro", transform: "translateX(calc(var(--posicao, 0) * 100%))" });
 
 const secaoCompacta = css({ position: "relative", minW: "0" });
-const molduraCompacta = css({ position: "relative", overflow: "hidden", borderRadius: { desktop: "cartao" } });
+const molduraCompacta = css({ position: "relative", overflow: "hidden" });
 const trilhoCompacto = css({
   position: "relative",
   display: { desktop: "grid" },
-  gridTemplateColumns: { desktop: "[repeat(2, minmax(0, 1fr))]" },
+  gridTemplateColumns: { desktop: "[minmax(0, 7fr) minmax(0, 5fr)]" },
   gap: { desktop: "[2px]" },
   overflowX: { desktop: "hidden" },
   scrollSnapType: { desktop: "none" },
@@ -243,3 +242,11 @@ const trilhoCompacto = css({
 const slideCompacto = css({ w: "full", "&:only-child": { gridColumn: { desktop: "1 / -1" } } });
 const controlesCompactos = css({ right: { base: "3", desktop: "5" } });
 const setasCompactas = css({ display: { base: "inline-flex", desktop: "none" } });
+
+// No desktop, a galeria ocupa até 70% da tela e divide esse espaço em 7:5.
+const tamanhosProduto = {
+  unica: "(min-width: 62rem) 70vw, 100vw",
+  capa: "(min-width: 62rem) 41vw, 100vw",
+  detalhe: "(min-width: 62rem) 30vw, 100vw",
+};
+const tamanhosProjeto = "(min-width: 992px) 44vw, (min-width: 768px) 50vw, 100vw";
