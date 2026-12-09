@@ -83,8 +83,8 @@ const SECUNDARIOS: LinkMenu[] = [
 const MIDIA_CATEGORIA: Record<string, { cards: CardMenu[]; promo?: PromoMenu }> = {
   "kit-berco": {
     cards: [
-      card("Para menina", "/kit-berco/kits/menina", "rose", "flor", "kit-berco/menina"),
-      card("Para menino", "/kit-berco/kits/menino", "azul", "nuvem", "kit-berco/menino"),
+      card("Menina", "/kit-berco/kits/menina", "rose", "flor", "kit-berco/menina"),
+      card("Menino", "/kit-berco/kits/menino", "azul", "nuvem", "kit-berco/menino"),
       card("Unissex", "/kit-berco/kits/unissex", "linho", "bebe", "kit-berco/unissex"),
       card("Complementares", "/itens-complementares", "salviaClara", "coracao", "kit-berco/complementares"),
     ],
@@ -154,8 +154,8 @@ export function montarMenu(): ItemMenu[] {
         secundarios: [{ rotulo: "Fale com o ateliê", href: LINKS_UTILITARIOS.franquia.href, externo: true }],
         colunas: projetos.colunas.slice(0, 2).map(({ titulo, href, links }) => ({ titulo, href, links })),
         cards: [
-          card("Para menina", "/personalizado/menina", "rose", "flor", "projetos/menina"),
-          card("Para menino", "/personalizado/menino", "azul", "nuvem", "projetos/menino"),
+          card("Menina", "/personalizado/menina", "rose", "flor", "projetos/menina"),
+          card("Menino", "/personalizado/menino", "azul", "nuvem", "projetos/menino"),
           card("Neutros", "/personalizado/neutro", "linho", "folha", "projetos/neutro"),
           card("Monte o seu", "/personalizado/monte-o-seu", "salvia", "berco", "projetos/monte-o-seu"),
         ],

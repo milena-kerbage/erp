@@ -16,8 +16,8 @@ export const metadata = metadataPagina({
 });
 
 const grupos: Array<{ id: Projeto["tema"]; titulo: string }> = [
-  { id: "menina", titulo: "Para ela" },
-  { id: "menino", titulo: "Para ele" },
+  { id: "menina", titulo: "Menina" },
+  { id: "menino", titulo: "Menino" },
   { id: "neutro", titulo: "Neutros" },
 ];
 

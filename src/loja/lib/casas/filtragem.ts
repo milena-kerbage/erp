@@ -15,8 +15,8 @@ export type ProjetoFiltravel = {
 export type Filtros = Record<string, string[]>;
 
 export const TEMAS = [
-  { valor: "menina", rotulo: "Para menina" },
-  { valor: "menino", rotulo: "Para menino" },
+  { valor: "menina", rotulo: "Menina" },
+  { valor: "menino", rotulo: "Menino" },
   { valor: "neutro", rotulo: "Neutro" },
 ] as const;
 

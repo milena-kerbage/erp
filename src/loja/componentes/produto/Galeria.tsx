@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { css, cx } from "styled-system/css";
 import { ArrowLeft, ArrowRight, ArrowsOut, BabyCarriage } from "@/loja/componentes/icones";
 import { controleClaro } from "@/loja/componentes/inicio/estilos";
@@ -8,17 +8,9 @@ import type { FotoGaleria } from "./dados";
 import { FotoSlide } from "./FotoSlide";
 import { Visualizador } from "./Visualizador";
 
-// Galeria da página de produto (lululemon-pdp.md §1.2 e §6): carrossel horizontal de fotos 5:6 com
-// snap, sem barra de rolagem. No desktop ocupa as DUAS colunas da área acima da dobra e fica sticky a
-// 80 px: o painel de compra (440) passa por cima dela. Cada slide tem 43,25% da largura (519 em 1200) e
-// uma divisória clara de 2 px à direita. Controles no canto inferior direito da área visível (24 da
-// borda do painel e da base): "Complete o enxoval" (redondo de 40, vidro) e as setas em pílula de vidro
-// (72 × 40). Celular: slide de 100% sem setas, "expandir" no canto superior direito, "Complete o
-// enxoval" no inferior direito e a barra de progresso de 1 px (segmento 1/N) colada na base.
-// Clique na foto abre o visualizador em tela cheia.
-// Movimento (lululemon-animacoes-edicao.md §1): as fotos entram com fade ao abrir o produto (e a foto
-// real, de novo, quando carrega); a troca de slide é rolagem suave com snap; a barra de progresso
-// acompanha a rolagem continuamente (posição = scrollLeft / máximo), sem esperar o snap.
+// Na página de produto, uma foto ocupa a coluna inteira e a moldura acompanha sua proporção.
+// No projeto de quarto, a galeria passa atrás do painel e conserva a composição de vários slides.
+// As duas versões compartilham navegação, rolagem com snap e visualizador em tela cheia.
 export function Galeria({ nome, fotos, temComplementos = false, compacta = false }: { nome: string; fotos: FotoGaleria[]; temComplementos?: boolean; compacta?: boolean }) {
   const trilho = useRef<HTMLUListElement>(null);
   const barra = useRef<HTMLSpanElement>(null);
@@ -27,6 +19,7 @@ export function Galeria({ nome, fotos, temComplementos = false, compacta = false
   const [noFim, setNoFim] = useState(false);
   const [aberto, setAberto] = useState<number | null>(null);
   const total = fotos.length;
+  const proporcao = Math.min(1.85, Math.max(0.65, (fotos[atual] ?? fotos[0])?.proporcao ?? 1));
 
   const medir = useCallback(() => {
     const elemento = trilho.current;
@@ -62,10 +55,10 @@ export function Galeria({ nome, fotos, temComplementos = false, compacta = false
       <a href="#painel-compra" className={pular}>
         Pular galeria
       </a>
-      <div className={compacta ? molduraCompacta : moldura}>
-        <ul ref={trilho} onScroll={medir} className={cx(trilhoGaleria, compacta && trilhoCompacto)}>
+      <div className={compacta ? molduraCompacta : moldura} style={compacta ? { "--proporcao-foto": proporcao } as CSSProperties : undefined}>
+        <ul ref={trilho} onScroll={medir} className={cx(trilhoGaleria, compacta ? trilhoCompacto : trilhoSobreposto)}>
           {fotos.map((foto, indice) => (
-            <li key={`${foto.tom}-${indice}`} className={cx(slide, compacta && slideCompacto)}>
+            <li key={`${foto.tom}-${indice}`} className={cx(slide, compacta ? slideCompacto : slideSobreposto)}>
               <button
                 type="button"
                 onClick={() => setAberto(indice)}
@@ -77,7 +70,7 @@ export function Galeria({ nome, fotos, temComplementos = false, compacta = false
                   tingir
                   sizes={compacta ? "(min-width: 1280px) 690px, (min-width: 992px) 54vw, 100vw" : "(min-width: 992px) 44vw, (min-width: 768px) 50vw, 100vw"}
                   preload={indice === 0}
-                  className={cx(quadro, compacta && quadroCompacto)}
+                  className={compacta ? quadroCompacto : quadro}
                 />
               </button>
             </li>
@@ -89,14 +82,14 @@ export function Galeria({ nome, fotos, temComplementos = false, compacta = false
           <ArrowsOut size={20} aria-hidden />
         </button>
 
-        <div className={cx(controles, compacta && controlesCompactos)}>
+        <div className={cx(controles, compacta ? controlesCompactos : controlesSobrepostos)}>
           {temComplementos && (
             <a href="#complete-o-enxoval" aria-label="Complete o enxoval: ver as peças que combinam" className={cx(controleClaro, completar)}>
               <BabyCarriage size={22} weight="light" aria-hidden />
             </a>
           )}
           {/* biome-ignore lint/a11y/useSemanticElements: grupo de dois botões em linha */}
-          {total > 1 && <div role="group" aria-label="Navegar nas fotos" className={cx(setas, compacta && setasCompactas)}>
+          {total > 1 && <div role="group" aria-label="Navegar nas fotos" className={cx(setas, compacta ? setasCompactas : setasSobrepostas)}>
             <button type="button" aria-label="Foto anterior" disabled={noInicio} onClick={() => irPara(Math.max(0, atual - 1))}>
               <ArrowLeft size={20} aria-hidden />
             </button>
@@ -154,6 +147,9 @@ const trilhoGaleria = css({
   overscrollBehaviorX: "contain",
   scrollbarWidth: "none",
   "&::-webkit-scrollbar": { display: "none" },
+});
+
+const trilhoSobreposto = css({
   // Desktop: a última foto precisa caber à esquerda do painel.
   pr: { desktop: "[token(sizes.painelCompra)]" },
   scrollPaddingRight: { desktop: "[token(sizes.painelCompra)]" },
@@ -162,10 +158,13 @@ const trilhoGaleria = css({
 const slide = css({
   position: "relative",
   flex: "none",
+  scrollSnapAlign: "start",
+});
+
+const slideSobreposto = css({
   // No desktop o trilho tem recuo de 440 à direita: 43,25% da largura TOTAL (519 em 1200).
   w: { base: "full", md: "[50%]", desktop: "[calc((100% + token(sizes.painelCompra)) * 0.4325)]" },
-  scrollSnapAlign: "start",
-  _last: { scrollSnapAlign: { base: "start", desktop: "end" } },
+  _last: { scrollSnapAlign: { desktop: "end" } },
   // Divisória clara de 2 px entre as fotos.
   _before: { content: '""', position: "absolute", top: "0", bottom: "0", right: "0", zIndex: "[1]", w: "[2px]", bg: "fundoSutil" },
 });
@@ -186,17 +185,17 @@ const controles = css({
   position: "absolute",
   zIndex: "[2]",
   bottom: { base: "3", md: "6" },
-  right: { base: "3", md: "6", desktop: "[calc(token(sizes.painelCompra) + 24px)]" },
   display: "flex",
   alignItems: "center",
   gap: "4",
 });
 
+const controlesSobrepostos = css({ right: { base: "3", md: "6", desktop: "[calc(token(sizes.painelCompra) + 24px)]" } });
+
 const completar = css({ transitionProperty: "opacity, background-color", transitionDuration: "controle" });
 
 // Setas em pílula de vidro: 72 × 40, 2 botões de 32 (cantos externos redondos); só a partir do tablet.
 const setas = css({
-  display: { base: "none", md: "inline-flex" },
   alignItems: "center",
   p: "1",
   borderRadius: "pilula",
@@ -221,14 +220,16 @@ const setas = css({
   "& > button:disabled": { color: "desabilitado", cursor: "default" },
 });
 
+const setasSobrepostas = css({ display: { base: "none", md: "inline-flex" } });
+
 // Barra de 1 px colada na base (celular e tablet): trilho claro e segmento escuro de 1/N, instantâneo.
 const progresso = css({ display: { base: "block", desktop: "none" }, h: "[1px]", bg: "placeholder", overflow: "hidden" });
 const segmento = css({ display: "block", h: "full", bg: "escuro", transform: "translateX(calc(var(--posicao, 0) * 100%))" });
 
 const secaoCompacta = css({ position: "relative", minW: "0" });
 const molduraCompacta = css({ position: "relative", overflow: "hidden", borderRadius: { desktop: "cartao" } });
-const trilhoCompacto = css({ pr: { desktop: "0" }, scrollPaddingRight: { desktop: "0" } });
-const slideCompacto = css({ w: { base: "full", md: "full", desktop: "full" }, _last: { scrollSnapAlign: { desktop: "start" } }, _before: { display: "none" } });
-const quadroCompacto = css({ aspectRatio: "[5 / 4]", "& img": { objectFit: "contain", background: "fundoSutil" } });
+const trilhoCompacto = css({ position: "relative" });
+const slideCompacto = css({ w: "full" });
+const quadroCompacto = css({ w: "full", aspectRatio: "[var(--proporcao-foto)]", bg: "fundoSutil" });
 const controlesCompactos = css({ right: { base: "3", desktop: "5" } });
-const setasCompactas = css({ display: { base: "inline-flex", md: "inline-flex" } });
+const setasCompactas = css({ display: "inline-flex" });

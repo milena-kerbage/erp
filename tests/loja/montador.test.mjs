@@ -181,7 +181,7 @@ test("partir de um projeto: tema, paleta e as peças do pacote Completo + opcion
   assert.equal(quartinho.tamanhoBerco, TAMANHOS_BERCO[0]); // o que a cliente já escolheu continua
   assert.deepEqual(validarQuartinho(quartinho), {});
   assert.equal(nomeDoQuartinho(quartinho), "Meu quartinho personalizado · Jardim de Camomila");
-  assert.deepEqual(atributosDoQuartinho(quartinho).slice(0, 2), ["Tema: Para ela", "Paleta: Jardim de Camomila (Linho cru, Amarelo-manteiga, Verde-sálvia)"]);
+  assert.deepEqual(atributosDoQuartinho(quartinho).slice(0, 2), ["Tema: Menina", "Paleta: Jardim de Camomila (Linho cru, Amarelo-manteiga, Verde-sálvia)"]);
 });
 
 test("rascunho e sacola: normalização tira o que não existe e o id é estável", () => {

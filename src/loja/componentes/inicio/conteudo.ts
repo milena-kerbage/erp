@@ -90,18 +90,18 @@ export type Editorial = { id: string; titulo: string; texto: string; acao: Acao;
 export const PAR_EDITORIAL: Editorial[] = [
   {
     id: "menina",
-    titulo: "Para ela",
+    titulo: "Menina",
     texto: "Rosê, floral e laços: kits com bordado delicado e babados.",
-    acao: { rotulo: "Para ela", href: "/kit-berco/kits/menina" },
-    atalho: { rotulo: "Ver peças para ela", href: "/kit-berco/kits/menina" },
+    acao: { rotulo: "Menina", href: "/kit-berco/kits/menina" },
+    atalho: { rotulo: "Ver peças para menina", href: "/kit-berco/kits/menina" },
     midia: { alt: "Kit berço para menina com babados e bordado", tom: "rose", icone: "flor" },
   },
   {
     id: "menino",
-    titulo: "Para ele",
+    titulo: "Menino",
     texto: "Verde, azul e bordado com o nome: kits que acompanham o quartinho.",
-    acao: { rotulo: "Para ele", href: "/kit-berco/kits/menino" },
-    atalho: { rotulo: "Ver peças para ele", href: "/kit-berco/kits/menino" },
+    acao: { rotulo: "Menino", href: "/kit-berco/kits/menino" },
+    atalho: { rotulo: "Ver peças para menino", href: "/kit-berco/kits/menino" },
     midia: { alt: "Kit berço verde com almofada bordada com o nome Benjamin", tom: "azul", icone: "nuvem" },
   },
 ];
@@ -122,8 +122,8 @@ export const NOVIDADES: Grade = {
     {
       rotulo: "Kit berço",
       cards: [
-        card("Para ela", "/kit-berco/kits/menina", "rose", "flor"),
-        card("Para ele", "/kit-berco/kits/menino", "azul", "nuvem"),
+        card("Menina", "/kit-berco/kits/menina", "rose", "flor"),
+        card("Menino", "/kit-berco/kits/menino", "azul", "nuvem"),
         card("Kits unissex", "/kit-berco/kits/unissex", "cru", "folha"),
         card("Itens complementares", "/itens-complementares", "salviaClara", "novelo"),
       ],
@@ -164,8 +164,8 @@ export const QUARTO: Grade = {
         card("Safári", "/personalizado/safari", "cru", "folha"),
         card("Nuvens e céu", "/personalizado/nuvens", "azul", "nuvem"),
         card("Clássico", "/personalizado/classico", "branco", "tulipa"),
-        card("Para menina", "/personalizado/menina", "rose", "borboleta"),
-        card("Para menino", "/personalizado/menino", "salviaClara", "lua"),
+        card("Menina", "/personalizado/menina", "rose", "borboleta"),
+        card("Menino", "/personalizado/menino", "salviaClara", "lua"),
       ],
     },
   ],

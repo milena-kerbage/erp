@@ -11,7 +11,7 @@ import { Midia } from "./Midia";
 // Hover na mídia: zoom de 1.01 para 1.1 em 250 ms (cards de conteúdo da referência).
 export function ParEditorial({ itens }: { itens: Editorial[] }) {
   return (
-    <section aria-label="Para ela e para ele" className={css({ mb: { base: "16", desktop: "24" } })}>
+    <section aria-label="Menina e menino" className={css({ mb: { base: "16", desktop: "24" } })}>
       <ul className={css({ display: "grid", gridTemplateColumns: { base: "[repeat(1, minmax(0, 1fr))]", md: "[repeat(2, minmax(0, 1fr))]" }, rowGap: { base: "8", md: "0" } })}>
         {itens.map((item) => (
           <li key={item.id}>

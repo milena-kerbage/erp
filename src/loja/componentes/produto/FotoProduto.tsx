@@ -45,10 +45,14 @@ const imagemInteira = css({ objectFit: "contain", objectPosition: "center" });
 const imagemDecorativa = css({ objectFit: "cover", objectPosition: "center" });
 const fotoHover = cx(imagemInteira, css({
   objectPosition: "center",
+  bg: "fundoProduto",
   opacity: "0",
   transition: "opacity",
   transitionDuration: "lenta",
   "@media (hover: hover)": { _groupHover: { opacity: "1" } },
 }));
+
+// A aproximação é só do card. A galeria guarda o enquadramento original da foto.
+export const aproximarFotoDoCard = css({ "& img": { transform: "scale(1.15)" } });
 
 const moldura = css({ position: "relative", flexShrink: "0", overflow: "hidden", bg: "fundoProduto" });

@@ -29,7 +29,7 @@ const TOM_DA_COR: Record<string, TomMidia> = {
 
 // Foto da galeria: real (src) ou, enquanto não há fotos do ateliê, uma mídia de espera com tom e
 // ícone próprios. A primeira é a "principal" (o mesmo bloco de estúdio dos cards da home).
-export type FotoGaleria = { src?: string; alt: string; tom: TomMidia; icone: NomeIcone; principal: boolean };
+export type FotoGaleria = { src?: string; alt: string; tom: TomMidia; icone: NomeIcone; principal: boolean; proporcao?: number };
 
 const ICONES_POR_RAIZ: Record<string, NomeIcone[]> = {
   "kit-berco": ["berco", "flor", "agulha", "nuvem", "novelo"],
@@ -58,6 +58,7 @@ export function fotosDoProduto(produto: Pick<Produto, "slug" | "nome" | "caminho
       tom: tomCor,
       icone: icones[indice],
       principal: indice === 0,
+      proporcao: imagem.largura && imagem.altura ? imagem.largura / imagem.altura : undefined,
     }));
   }
   return [{ alt: produto.nome, tom: tomCor, icone: icones[0], principal: true }];

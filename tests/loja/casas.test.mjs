@@ -102,7 +102,7 @@ test("alternar e limpar filtros", () => {
   });
   assert.deepEqual(
     filtrosAtivos({ estilo: ["nuvens"], tema: ["menina"] }).map((filtro) => filtro.rotulo),
-    ["Para menina", "Nuvens e céu"],
+    ["Menina", "Nuvens e céu"],
   );
 });
 

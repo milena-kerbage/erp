@@ -20,8 +20,8 @@ export const NAVEGACAO: ItemNavegacao[] = [
         titulo: "Kits completos",
         href: "/kit-berco/kits",
         links: [
-          { rotulo: "Para ela", href: "/kit-berco/kits/menina" },
-          { rotulo: "Para ele", href: "/kit-berco/kits/menino" },
+          { rotulo: "Menina", href: "/kit-berco/kits/menina" },
+          { rotulo: "Menino", href: "/kit-berco/kits/menino" },
           { rotulo: "Unissex", href: "/kit-berco/kits/unissex" },
         ],
       },
@@ -105,8 +105,8 @@ export const NAVEGACAO: ItemNavegacao[] = [
         href: "/personalizado",
         links: [
           { rotulo: "Todos os quartinhos", href: "/personalizado" },
-          { rotulo: "Para menina", href: "/personalizado/menina" },
-          { rotulo: "Para menino", href: "/personalizado/menino" },
+          { rotulo: "Menina", href: "/personalizado/menina" },
+          { rotulo: "Menino", href: "/personalizado/menino" },
           { rotulo: "Neutros", href: "/personalizado/neutro" },
         ],
       },

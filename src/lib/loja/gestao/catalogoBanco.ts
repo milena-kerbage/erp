@@ -6,6 +6,7 @@ import { PRONTA_ENTREGA, SOB_ENCOMENDA, MARCA_PADRAO } from '../../../loja/lib/c
 import type { Irmao, Produto } from '../../../loja/lib/catalogo/exemplos.ts';
 import { fotoPrincipal, type ImagemProduto, imagensDe, type TipoImagem } from '../../../loja/lib/catalogo/fotos.ts';
 import { type CatalogoLoja, type CategoriaCatalogo, type ColecaoCatalogo, semelhantesAutomaticos } from '../../../loja/lib/catalogo/fonte.ts';
+import { rotuloPara } from '../../../loja/lib/catalogo/personalizacao.ts';
 import { cuponsDeCampanha } from './cupons.ts';
 import { booleano, gestaoDb, json, type Linha, texto } from './esquema.ts';
 import { VERSAO_TRATAMENTO_FOTO } from './tratamentoFoto.ts';
@@ -35,6 +36,7 @@ function selecionarFotosDaVitrine(linhas: Linha[]): ImagemProduto[] {
 
   const paraVitrine = (linha: Linha, tipo: TipoImagem): ImagemProduto => ({
     src: urlImagemProduto(texto(linha.id), texto(linha.hash)), alt: texto(linha.alt), tipo,
+    largura: Number(linha.largura), altura: Number(linha.altura),
   });
   // A primeira posição é a capa escolhida no ERP. Entre os demais arquivos, prefira um ângulo
   // complementar e preserve a ordem cadastrada em caso de empate.
@@ -48,10 +50,15 @@ function selecionarFotosDaVitrine(linhas: Linha[]): ImagemProduto[] {
 type CategoriaLinha = { id: string; paiId: string | null; caminho: string; nome: string; ordem: number; ativa: boolean; descricao: string; imagem: string; seoTitulo: string; seoDescricao: string };
 
 function categoriasEmOrdem(linhas: Linha[]): CategoriaLinha[] {
-  const todas = linhas.map((linha) => ({
-    id: texto(linha.id), paiId: linha.pai_id ? texto(linha.pai_id) : null, caminho: texto(linha.caminho), nome: texto(linha.nome), ordem: Number(linha.ordem), ativa: booleano(linha.ativa),
-    descricao: texto(linha.descricao), imagem: texto(linha.imagem), seoTitulo: texto(linha.seo_titulo), seoDescricao: texto(linha.seo_descricao),
-  }));
+  const todas = linhas.map((linha) => {
+    const caminho = texto(linha.caminho);
+    const tema = caminho.startsWith('personalizado/') ? caminho.slice('personalizado/'.length) : '';
+    const nome = rotuloPara(tema) ?? texto(linha.nome);
+    return {
+      id: texto(linha.id), paiId: linha.pai_id ? texto(linha.pai_id) : null, caminho, nome, ordem: Number(linha.ordem), ativa: booleano(linha.ativa),
+      descricao: texto(linha.descricao), imagem: texto(linha.imagem), seoTitulo: texto(linha.seo_titulo), seoDescricao: texto(linha.seo_descricao),
+    };
+  });
   const filhos = new Map<string | null, CategoriaLinha[]>();
   for (const categoria of todas) filhos.set(categoria.paiId, [...(filhos.get(categoria.paiId) ?? []), categoria]);
   for (const lista of filhos.values()) lista.sort((a, b) => a.ordem - b.ordem || a.caminho.localeCompare(b.caminho));
@@ -103,7 +110,7 @@ async function lerCatalogo(): Promise<CatalogoLoja | null> {
     await database.prepare('SELECT * FROM loja_categorias').all(),
     await database.prepare('SELECT produto_id, categoria_id FROM loja_produto_categorias').all(),
     await database.prepare('SELECT produto_id, relacionado_id, tipo, ordem FROM loja_produto_relacionados ORDER BY ordem').all(),
-    await database.prepare('SELECT id, produto_id, alt, tipo, hash FROM loja_produto_imagens ORDER BY produto_id, posicao').all(),
+    await database.prepare('SELECT id, produto_id, alt, tipo, hash, largura, altura FROM loja_produto_imagens ORDER BY produto_id, posicao').all(),
     await database.prepare('SELECT g.*, pg.produto_id, pg.ordem AS ordem_produto FROM loja_produto_grupos pg JOIN loja_grupos_opcoes g ON g.id = pg.grupo_id ORDER BY pg.ordem, g.nome').all(),
     await database.prepare('SELECT * FROM loja_opcoes ORDER BY ordem, rotulo').all(),
     await database.prepare('SELECT * FROM loja_colecoes WHERE ativa = 1 ORDER BY ordem, nome').all(),

@@ -14,8 +14,8 @@ export type GrupoModulo = "berco" | "quarto" | "banho" | "maternidade";
 export type IconeModulo = "berco" | "nuvem" | "lua" | "pena" | "estrela" | "folha" | "novelo" | "coracao" | "flor" | "bebe" | "bolsa" | "presente" | "tulipa";
 
 export const TEMAS: ReadonlyArray<{ id: Tema; rotulo: string }> = [
-  { id: "menina", rotulo: "Para ela" },
-  { id: "menino", rotulo: "Para ele" },
+  { id: "menina", rotulo: "Menina" },
+  { id: "menino", rotulo: "Menino" },
   { id: "neutro", rotulo: "Neutro" },
 ];
 

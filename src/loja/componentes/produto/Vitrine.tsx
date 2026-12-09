@@ -3,7 +3,7 @@ import { css, cx } from "styled-system/css";
 import type { Foto } from "@/loja/lib/catalogo/fotos";
 import { precoOuConsulta } from "@/loja/lib/formatacao/moeda";
 import { BotaoFavoritar } from "./BotaoFavoritar";
-import { FotoProduto } from "./FotoProduto";
+import { aproximarFotoDoCard, FotoProduto } from "./FotoProduto";
 
 // Card e vitrine de sugestões da página de produto (modelo Adidas), num arquivo leve: o carrinho
 // reaproveita sem levar o catálogo de exemplo para o navegador.
@@ -16,9 +16,9 @@ export function CardProduto({ produto }: { produto: CartaoProduto }) {
         <FotoProduto
           foto={produto.foto}
           segunda={produto.segunda}
-          sizes="(min-width: 768px) 25vw, 50vw"
+          sizes="(min-width: 768px) 29vw, 58vw"
           rotulo="Foto 1:1"
-          className={css({ aspectRatio: "square" })}
+          className={cx(css({ aspectRatio: "square" }), produto.foto && aproximarFotoDoCard)}
         />
         <BotaoFavoritar slug={produto.slug} nome={produto.nome} variante="card" />
       </div>

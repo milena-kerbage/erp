@@ -459,7 +459,7 @@ export function formatarPreco(valor: number): string {
 }
 
 export function rotuloTema(tema: Projeto["tema"]): string {
-  return tema === "menina" ? "Para menina" : tema === "menino" ? "Para menino" : "Neutro";
+  return tema === "menina" ? "Menina" : tema === "menino" ? "Menino" : "Neutro";
 }
 
 const ESTILOS: Record<Projeto["estilo"], string> = { floral: "Floral", safari: "Safári", nuvens: "Nuvens e céu", classico: "Clássico" };
@@ -477,7 +477,7 @@ export function prazoDoProjeto(projeto: Projeto): string {
   return `${projeto.prazoDiasUteis} dias úteis`;
 }
 
-// "Para menina · Floral" (selo do card).
+// "Menina · Floral" (selo do card).
 export function resumoProjeto(projeto: Projeto): string {
   return `${rotuloTema(projeto.tema)} · ${rotuloEstilo(projeto.estilo)}`;
 }

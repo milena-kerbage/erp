@@ -9,7 +9,7 @@
 import { origemDaMidia } from '../midia.ts';
 
 export type TipoImagem = "principal" | "aplicacao" | "detalhe";
-export type ImagemProduto = { src: string; alt: string; tipo: TipoImagem };
+export type ImagemProduto = { src: string; alt: string; tipo: TipoImagem; largura?: number; altura?: number };
 export type Foto = Pick<ImagemProduto, "src" | "alt">; // o que cards e miniaturas precisam
 
 const PASTA = `${origemDaMidia()}/vitrine/produtos`;

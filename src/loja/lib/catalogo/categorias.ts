@@ -97,7 +97,7 @@ export function criarArvoreCategorias(categorias: CategoriaBase[], linksFaceta: 
     existentes,
     lista: [...rotulos].map(([chave, rotulo]) => ({ chave, rotulo })),
     buscarCategoria: (chave) => mapa.get(chave) ?? null,
-    // Rótulo do link de faceta no menu ("Para menina"), para o título da página.
+    // Rótulo do link de faceta no menu ("Menina"), para o título da página.
     rotuloFaceta: (chave, caminhoCompleto) => {
       const valor = caminhoCompleto.split("/").at(-1) ?? "";
       const regra = REGRAS_SEO.categorias[chave];

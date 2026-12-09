@@ -7,7 +7,7 @@ import { balao } from "@/loja/componentes/listagem/CardListagem";
 import { classeDaCor } from "@/loja/componentes/produto/cores";
 import { SeloTecido } from "@/loja/componentes/produto/SeloTecido";
 import type { CorProduto, FotoGaleria, VarianteCor } from "@/loja/componentes/produto/dados";
-import { FotoProduto } from "@/loja/componentes/produto/FotoProduto";
+import { aproximarFotoDoCard, FotoProduto } from "@/loja/componentes/produto/FotoProduto";
 import { DESCONTO_PIX_PERCENTUAL } from "@/loja/lib/carrinho/totais";
 import type { Foto } from "@/loja/lib/catalogo/fotos";
 import { precoOuConsulta, semPreco } from "@/loja/lib/formatacao/moeda";
@@ -43,7 +43,7 @@ export function CardProdutoCliente({ dados, sizes }: { dados: DadosCardProduto; 
             segunda={comoFoto(segunda)}
             cor={principal?.tom}
             sizes={sizes}
-            className={css({ aspectRatio: "[5 / 6]" })}
+            className={cx(css({ aspectRatio: "[5 / 6]" }), principal?.src && aproximarFotoDoCard)}
           />
         </div>
         {atual.selo && <span className={selo}>{atual.selo}</span>}

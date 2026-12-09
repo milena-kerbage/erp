@@ -7,8 +7,8 @@ import type { Elo } from "@/loja/lib/catalogo/categorias";
 // Atalhos do topo da listagem (a fileira de subcoleções da Lululemon em CabecalhoListagem): enquanto
 // não há fotos, vão como ícone e texto. Os mesmos caminhos do menu "Projetos" (navegacao.ts).
 export const ATALHOS_PROJETOS: Array<Elo & { icone: Icon }> = [
-  { rotulo: "Para menina", href: "/personalizado/menina", icone: Heart },
-  { rotulo: "Para menino", href: "/personalizado/menino", icone: Baby },
+  { rotulo: "Menina", href: "/personalizado/menina", icone: Heart },
+  { rotulo: "Menino", href: "/personalizado/menino", icone: Baby },
   { rotulo: "Floral", href: "/personalizado/floral", icone: Flower },
   { rotulo: "Safári", href: "/personalizado/safari", icone: PawPrint },
   { rotulo: "Nuvens e céu", href: "/personalizado/nuvens", icone: Cloud },

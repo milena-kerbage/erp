@@ -7,6 +7,7 @@ const {fotoDoDestino,menuComFotos,produtosDoDestino,produtosEmDestaque,termosDaC
 const {homeComFotos,edicaoComFotos}=await import('../../src/loja/lib/catalogo/apresentacao.ts');
 const {buscarTexto}=await import('../../src/loja/lib/catalogo/listagem.ts');
 const {montarMenu}=await import('../../src/loja/componentes/layout/cabecalho/menu.ts');
+const {menuDaVitrine,temSubmenu}=await import('../../src/loja/componentes/layout/cabecalho/menuVitrine.ts');
 
 function catalogo(){
   const original=catalogoEstatico(),base=original.produtos[0];
@@ -54,15 +55,20 @@ test('home e edição usam produtos existentes e os cards levam a uma seleção 
   assert(!edicao.blocos.some(b=>b.id==='banho'));
 });
 
-test('menu conserva a foto escolhida no ERP e completa as outras com as capas atuais',()=>{
+test('menu enxuto restaura cards com fotos sem perder a imagem escolhida no ERP',()=>{
   const c=catalogo(),menu=montarMenu();
   menu[0].painel.cards[0].src='/campanha-da-equipe.webp';
-  const pronto=menuComFotos(menu,c);
-  assert.equal(pronto[0].painel.cards[0].src,'/campanha-da-equipe.webp');
+  menu[0].painel.cards[0].rotulo='Para menina';
+  const pronto=menuComFotos(menuDaVitrine(menu),c);
+  assert.equal(pronto.length,5);
   const berco=pronto.find(i=>i.id==='kit-berco').painel.cards;
-  assert.deepEqual(berco.map(c=>c.href).slice(0,2),['/kit-berco/kits/menina','/kit-berco/kits/menino']); // sem resultado, a curadoria troca o destino
-  assert(berco.slice(1,2).every(c=>c.src));
-  assert.equal(menu[0].painel.cards.length,4); // não modifica o cadastro original
+  assert.deepEqual(berco.map(c=>c.rotulo),['Menina','Menino','Unissex','Complementares']);
+  assert.deepEqual(berco.slice(0,2).map(c=>c.src),['/campanha-da-equipe.webp','/fotos/kit-berco-azul-poa.webp']);
+  assert.equal(new Set(berco.map(c=>c.href)).size,berco.length);
+  assert.equal(pronto.find(i=>i.id==='kit-maternidade').painel.cards[0].href,'/kit-maternidade/kit-berco-maternidade');
+  assert.equal(temSubmenu(pronto.find(i=>i.id==='inspiracao')),false);
+  assert.equal(temSubmenu(pronto.find(i=>i.id==='tecidos-e-cuidados')),false);
+  assert.equal(menu[0].painel.cards[0].rotulo,'Para menina');
 });
 
 test('busca inclui os acabamentos descritos, e todos os atalhos sugeridos têm resultado',()=>{

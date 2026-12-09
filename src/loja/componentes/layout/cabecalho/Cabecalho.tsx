@@ -2,7 +2,7 @@ import { css } from "styled-system/css";
 import { BarraCabecalho } from "./BarraCabecalho";
 import { catalogoDaLoja, menuDaLoja } from "@/lib/loja/catalogo";
 import { LINKS_GAVETA, LINKS_SERVICO } from "./menu";
-import { produtosEmDestaque, sugestaoDoProduto, termosDaCuradoria } from "@/loja/lib/catalogo/curadoria";
+import { menuComFotos, produtosEmDestaque, sugestaoDoProduto, termosDaCuradoria } from "@/loja/lib/catalogo/curadoria";
 import { menuDaVitrine } from "./menuVitrine";
 
 // Cabeçalho da loja: link para pular ao conteúdo e a barra (pílula flutuante no desktop, barra clara
@@ -12,7 +12,7 @@ import { menuDaVitrine } from "./menuVitrine";
 // Fora da home, o <main> reserva o topo com `reservaDoCabecalho` (estilos.ts).
 export async function Cabecalho() {
   const catalogo = await catalogoDaLoja();
-  const menu = menuDaVitrine(await menuDaLoja());
+  const menu = menuComFotos(menuDaVitrine(await menuDaLoja()), catalogo);
   return (
     <>
       <a href="#conteudo" className={pularConteudo}>

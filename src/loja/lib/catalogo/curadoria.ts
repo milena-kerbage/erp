@@ -94,28 +94,9 @@ export function menuComFotos(menu: ItemMenu[], catalogo: CatalogoLoja): ItemMenu
   };
   return menu.map(item => {
     const painel = item.painel;
-    let cards = painel.cards.map(completar);
-    // O menu de kits começa pelas coleções que já têm fotografias e produtos disponíveis.
-    if (item.id === "kit-berco" && cards.some(c => c.src)) {
-      const atalhos = [
-        { rotulo: "Para menina", href: "/kit-berco/kits/menina", tom: "rose" as const, icone: "flor" as const },
-        { rotulo: "Para menino", href: "/kit-berco/kits/menino", tom: "azul" as const, icone: "berco" as const },
-        { rotulo: "Com bordado", href: "/busca?q=bordado", tom: "linho" as const, icone: "agulha" as const },
-      ].map(completar).filter(c => c.src);
-      cards = [...cards.filter(c => c.src), ...atalhos].slice(0, 4);
-    }
-    if (painel.tipo === "cards" && cards.some(c => c.src)) cards = cards.filter(c => c.src);
-    const semColecao = !produtosDoDestino(catalogo, item.href).length;
-    const inspiracao = semColecao && !cards.some(c => c.src) ? escolherFoto(catalogo.produtos, ["kit-berco-fazendinha", "kit-berco-maria-heloisa"]) : undefined;
-    if (inspiracao && painel.tipo === "colunas" && !painel.promo) cards = [
-      completar({ rotulo: "Conheça os kits", href: "/kit-berco/kits", tom: "linho" as const, icone: "berco" as const }),
-      completar({ rotulo: "Bordados do ateliê", href: "/busca?q=bordado", tom: "rose" as const, icone: "agulha" as const }),
-    ].filter(c => c.src);
+    const cards = painel.cards.map(completar);
     return { ...item, painel: painel.tipo === "cards" ? { ...painel, cards } : {
-      ...painel, cards, promo: inspiracao && painel.promo ? {
-        titulo: "Inspire-se nos kits do ateliê", descricao: "Tecidos, bordados e conjuntos para preparar o cantinho do bebê.",
-        href: "/kit-berco/kits", tom: "linho", icone: "berco", ...inspiracao,
-      } : painel.promo ? completar(painel.promo) : undefined,
+      ...painel, cards, promo: painel.promo ? completar(painel.promo) : undefined,
     } };
   });
 }

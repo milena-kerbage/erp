@@ -98,8 +98,12 @@ test('importação idempotente: o catálogo do banco é idêntico ao de exemplo 
   assert.equal(primeira.cupons.criados, 1, 'ENXOVAL10 (o BEMVINDO5 continua especial)');
   const segunda = await importarCatalogoDeExemplo('teste');
   for (const [nome, contagem] of Object.entries(segunda)) assert.equal(contagem.criados, 0, `${nome}: nada novo na 2ª vez`);
+  await gestaoDb().prepare('UPDATE loja_categorias SET nome = ? WHERE caminho = ?').run('Para menina', 'personalizado/menina');
+  await gestaoDb().prepare('UPDATE loja_categorias SET nome = ? WHERE caminho = ?').run('Para menino', 'personalizado/menino');
   const banco = await lerCatalogoDoBanco();
   assert.equal(banco.origem, 'banco');
+  assert.equal(banco.categorias.find((categoria) => categoria.chave === 'personalizado/menina').rotulo, 'Menina');
+  assert.equal(banco.categorias.find((categoria) => categoria.chave === 'personalizado/menino').rotulo, 'Menino');
   assert.deepEqual(normal(banco.produtos), normal(estatico.produtos), 'mesma estrutura Produto, campo a campo');
   assert.deepEqual(normal(banco.menu), normal(montarMenu()), 'mesmo menu do cabeçalho');
   assert.deepEqual(banco.maisVendidos, estatico.maisVendidos);
