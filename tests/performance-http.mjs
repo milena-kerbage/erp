@@ -13,6 +13,8 @@ const {erpDB,initializeERP}=await import('../src/lib/erp/core.ts');
 const {closeDatabases}=await import('../src/lib/database.ts');
 await createUser('smoke@example.test','Gestora de teste',await hashPassword('SenhaSintetica!123'),'smoke-user');
 const cookie=`__Host-mk_session=${await createSession('smoke-user')}`;
+await createUser('equipe@example.test', 'Pessoa da equipe', await hashPassword('SenhaSintetica!456'), 'smoke-member');
+const memberCookie = `__Host-mk_session=${await createSession('smoke-member')}`;
 await initializeERP();const database=erpDB();
 await database.transaction(async()=>{for(let index=0;index<125;index++){const id=`http-${String(index).padStart(4,'0')}`,created=Date.now()-index*1000,lead={id,name:index===120?'Cliente distante':'Cliente '+index,phone:'85999999999',budget:10,tags:[],funnelId:'vendas',stage:'novo',createdAt:new Date(created).toISOString()},details={owner:{name:'Gestora',seed:'smoke-user'},source:'Teste',links:[],attachments:[],history:[]};await database.prepare('INSERT INTO leads VALUES (?,?,?,?,?,?,?,?,?,NULL)').run(id,'vendas','novo',JSON.stringify(lead),JSON.stringify(details),'open',1,created,created);}});
 const port=await new Promise(resolve=>{const server=createServer();server.listen(0,'127.0.0.1',()=>{const port=server.address().port;server.close(()=>resolve(port));});});
@@ -25,6 +27,14 @@ try{
  const anonymous=await fetch(origin+'/api/erp/media');assert.equal(anonymous.status,401);
  for(const page of ['/','/leads','/leads?visao=tabela&categoria=cliente','/relatorios','/configuracoes/midia'])assert.equal((await request(page)).status,200,page);
  for (const path of ['/agenda', '/orcamentos']) assert.equal((await request(path)).status, 200, path);
+ for (const path of ['/pedidos', '/catalogo', '/producao', '/estoque', '/estoque/movimentacoes', '/financeiro', '/financeiro/fluxo-de-caixa', '/ajuda', '/conta/novidades']) {
+  assert.equal((await request(path)).status, 200, path);
+ }
+ for (const path of ['/api/erp/records/financeiro', '/api/erp/reports']) {
+  assert.equal((await request(path, {headers: {cookie: memberCookie}})).status, 403, path);
+  assert.equal((await request(path)).status, 200, path);
+ }
+ assert.equal((await request('/api/erp/records/pedidos', {headers: {cookie: memberCookie}})).status, 200);
  {const antiga=await request('/clientes');assert.equal(antiga.status,307,'/clientes vai para a tabela de leads e clientes');assert.match(antiga.headers.get('location'),/\/leads\?visao=tabela&categoria=cliente$/);}
  const createRecord = async (resource, record) => {
   const response = await request(`/api/erp/records/${resource}`, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({record})});

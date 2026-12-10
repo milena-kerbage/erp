@@ -39,8 +39,9 @@ export function NavPrincipal() {
   const naoLidas: Record<Canal, number> = { whatsapp: useUnreadConversations(), instagram: useInstagramUnread() };
   const [menuAberto, setMenuAberto] = useState(false);
 
-  const liberados = navigation.main.filter((item) => !("soon" in item));
-  const emProducao: readonly NavModule[] = navigation.main.filter((item) => "soon" in item);
+  const modulos: readonly NavModule[] = navigation.main;
+  const liberados = modulos.filter((item) => !item.soon);
+  const emProducao = modulos.filter((item) => item.soon);
   const item = (modulo: NavModule) => {
     const canal = CANAL[modulo.href];
     return <ItemMenu key={modulo.href} modulo={modulo} ativo={isPathActive(pathname, modulo.href)} canal={canal} naoLidas={canal ? naoLidas[canal] : 0} />;

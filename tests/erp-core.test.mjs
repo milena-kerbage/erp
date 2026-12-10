@@ -118,6 +118,8 @@ test('orçamentos calculam itens/desconto em centavos e vínculos preservam clie
  assert.deepEqual(proposal.record.items,budget.items);
  await rejects(()=>quoteForPrinting(order.id),'NOT_FOUND');
  await rejects(()=>updateRecord('pedidos',order.id,{revision:2,record:{total:1}},actor),'CONTRACTED_TOTAL_IMMUTABLE');
+ await rejects(()=>updateRecord('pedidos',order.id,{revision:2,record:{orcamentoId:''}},actor),'ORDER_QUOTE_REQUIRED');
+ await rejects(()=>updateRecord('pedidos',order.id,{revision:2,record:{orcamentoId:'',total:1}},actor),'ORDER_QUOTE_REQUIRED');
  await createRecord('producao',{record:{title:'Corte do vestido',pedidoId:order.id,owner:'Modelista'}},actor);
  await rejects(()=>archiveRecord('pedidos',order.id,2,actor),'RECORD_IN_USE');
  await rejects(()=>archiveRecord('orcamentos',budget.id,3,actor),'RECORD_IN_USE');

@@ -51,8 +51,9 @@ export function MenuLateral({ aberto, onClose, naoLidas }: { aberto: boolean; on
   // Um grupo aberto por vez: abrir um fecha o outro.
   const [grupoAberto, setGrupoAberto] = useState<string | null>(null);
 
-  const liberados: readonly NavModule[] = navigation.main.filter((item) => !("soon" in item));
-  const emProducao: readonly NavModule[] = navigation.main.filter((item) => "soon" in item);
+  const modulos: readonly NavModule[] = navigation.main;
+  const liberados = modulos.filter((item) => !item.soon);
+  const emProducao = modulos.filter((item) => item.soon);
   const icone = (modulo: NavModule, ativo: boolean) => { const Icone = modulo.icon; return <Icone size={18} weight={ativo ? "fill" : "regular"} aria-hidden />; };
   const doModulo = (modulo: NavModule, extra: Partial<Opcao> = {}): Opcao => {
     const ativo = isPathActive(pathname, modulo.href);

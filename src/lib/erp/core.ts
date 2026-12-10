@@ -440,6 +440,9 @@ function validateRecord(resource: ERPResource, input: Json, existing?: Json): Js
 }
 async function validateRelations(resource: ERPResource, data: Json, existing?: Json) {
   if (data.leadId) await requireLead(String(data.leadId));
+  if (resource === 'pedidos' && existing?.orcamentoId && !data.orcamentoId) {
+    throw new ERPError(409, 'O pedido precisa manter um orçamento vinculado. Selecione outro orçamento aceito para trocar o vínculo.', 'ORDER_QUOTE_REQUIRED');
+  }
   if (data.orcamentoId) {
     const parent=await requireRecord('orcamentos',String(data.orcamentoId)),parentData=decode<Json>(parent.data_json);
     if (data.leadId!==parentData.leadId) throw new ERPError(400,'O orçamento pertence a outro cliente.','RELATION_MISMATCH');
