@@ -5,7 +5,8 @@
 
 import { metaRequest } from './api.ts';
 import { InstagramError, instagramConfig, usaPaginaDoFacebook } from './config.ts';
-import { connectionToken, currentConnection, instagramDb } from './store.ts';
+import { subjectHash } from './crypto.ts';
+import { connectionToken, currentConnection, instagramDb, instagramTransaction } from './store.ts';
 
 type Json = Record<string, unknown>;
 const objeto = (v: unknown): Json => (v && typeof v === 'object' && !Array.isArray(v) ? v as Json : {});
@@ -13,6 +14,9 @@ const lista = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const texto = (v: unknown, max = 4096) => (typeof v === 'string' ? v.slice(0, max) : typeof v === 'number' ? String(v) : '');
 const ehId = (v: string) => /^\d{1,40}$/.test(v);
 const DIA = 86_400_000;
+const dadosSuprimidos = async (igsid: string, conta: string) => Boolean(await instagramDb().prepare(
+  'SELECT 1 FROM instagram_suppression WHERE subject_hash IN (?, ?) LIMIT 1',
+).get(subjectHash(igsid), subjectHash(conta)));
 
 export type AnexoInstagram = { tipo: string; url: string };
 export type ConversaInstagram = { igsid: string; nome: string; username: string; foto: string; ultimaMensagem: string; ultimoTipo: string; ultimaDirecao: 'entrada' | 'saida' | ''; ultimaEm: string | null; naoLidas: number; janelaAte: string | null };
@@ -107,11 +111,15 @@ export async function sincronizarHistorico(fetcher: typeof fetch = fetch, maxPag
       if (!outro) continue;
       const igsid = texto(outro.id, 40), username = texto(outro.username, 60);
       conversas++;
-      for (const m of lista(objeto(c.messages).data).map(objeto)) {
-        const de = texto(objeto(m.from).id, 40), criado = Date.parse(texto(m.created_time, 40));
-        if (!texto(m.id, 300) || !Number.isFinite(criado)) continue;
-        if (await gravarMensagem({ id: texto(m.id, 300), igsid, account: conta, direcao: de === conta ? 'saida' : 'entrada', texto: texto(m.message), anexos: anexosDe(m.attachments), criado, lida: true, status: de === conta ? 'enviada' : 'recebida', username })) mensagens++;
-      }
+      await instagramTransaction(async () => {
+        // Usa o mesmo bloqueio da exclusão para impedir a reimportação pelo histórico.
+        if (await dadosSuprimidos(igsid, conta)) return;
+        for (const m of lista(objeto(c.messages).data).map(objeto)) {
+          const de = texto(objeto(m.from).id, 40), criado = Date.parse(texto(m.created_time, 40));
+          if (!texto(m.id, 300) || !Number.isFinite(criado)) continue;
+          if (await gravarMensagem({ id: texto(m.id, 300), igsid, account: conta, direcao: de === conta ? 'saida' : 'entrada', texto: texto(m.message), anexos: anexosDe(m.attachments), criado, lida: true, status: de === conta ? 'enviada' : 'recebida', username })) mensagens++;
+        }
+      });
       if (!username) semPerfil.push(igsid);
     }
     const proxima = texto(objeto(resposta.paging).next, 4000);
@@ -175,7 +183,11 @@ export async function enviarTexto(igsid: string, corpo: string, autor: string, f
     ? await metaRequest(comToken(new URL(`${base()}/${dono(conexao.account_id)}/messages`), token), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }, fetcher)
     : await metaRequest(`${base()}/me/messages`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(payload) }, fetcher);
   const id = texto(resposta.message_id, 300) || `local.${agora}.${Math.random().toString(36).slice(2, 8)}`;
-  await gravarMensagem({ id, igsid, account: conexao.account_id, direcao: 'saida', texto: mensagem, anexos: [], criado: agora, lida: true, status: 'enviada', autor });
+  await instagramTransaction(async () => {
+    if (!await dadosSuprimidos(igsid, conexao.account_id)) {
+      await gravarMensagem({ id, igsid, account: conexao.account_id, direcao: 'saida', texto: mensagem, anexos: [], criado: agora, lida: true, status: 'enviada', autor });
+    }
+  });
   return { id };
 }
 

@@ -88,20 +88,29 @@ export async function subscribeAccount(fetcher: typeof fetch = fetch) {
     // Login unificado: inscreve a própria conta do Instagram (POST /<IG_ID>/subscribed_apps em graph.facebook.com, com
     // o token do usuário do sistema). Só a conexão antiga, feita pela página, inscreve a página do Facebook.
     const alvo = usaPaginaDoFacebook(config) ? config.pageId : c.account_id;
-    const inscrever = async (campos: string) => metaRequest(`https://graph.facebook.com/${config.version}/${alvo}/subscribed_apps`, { method: 'POST', body: new URLSearchParams({ subscribed_fields: campos, access_token: await connectionToken(c) }) }, fetcher);
-    // A Meta só aceita os campos marcados no painel do app: tenta todos, depois só mensagens e comentários e, por fim, só mensagens.
-    const tentativas = alvo === c.account_id
-      ? [fields.join(','), fields.filter((campo) => campo === 'messages' || campo === 'comments').join(','), 'messages']
-      : ['messages,messaging_postbacks,message_reactions,message_reads', 'messages'];
-    let resposta: ObjectValue = {}, falha: unknown = null;
-    for (const campos of [...new Set(tentativas.filter(Boolean))]) {
-      try { resposta = await inscrever(campos); falha = null; break; } catch (erro) { falha = erro; }
+    const accessToken = await connectionToken(c);
+    const camposPagina = fields.map((campo) => campo === 'messaging_seen' ? 'message_reads' : campo)
+      .filter((campo) => ['messages', 'messaging_postbacks', 'message_reactions', 'message_reads'].includes(campo));
+    const permitidos = alvo === c.account_id ? fields : camposPagina;
+    const basicos = permitidos.filter((campo) => campo === 'messages' || campo === 'comments');
+    const minimo = basicos.includes('messages') ? 'messages' : '';
+    const tentativas = [...new Set([permitidos.join(','), basicos.join(','), minimo].filter(Boolean))];
+    if (!tentativas.length) throw new InstagramError(409, 'Autorize mensagens da página para habilitar notificações.', 'PERMISSION_REQUIRED');
+    let confirmados: string[] = [], falha: unknown;
+    for (const campos of tentativas) {
+      try {
+        const resposta = await metaRequest(`https://graph.facebook.com/${config.version}/${alvo}/subscribed_apps`, {
+          method: 'POST', body: new URLSearchParams({ subscribed_fields: campos, access_token: accessToken }),
+        }, fetcher);
+        if (resposta.success !== true) throw new InstagramError(502, 'A Meta não confirmou a inscrição das notificações.', 'SUBSCRIPTION_FAILED');
+        confirmados = campos.split(',');
+        break;
+      } catch (erro) { falha = erro; }
     }
-    if (falha) throw falha;
-    if (resposta.success !== true) throw new InstagramError(502, 'A Meta não confirmou a inscrição das notificações.', 'SUBSCRIPTION_FAILED');
-    const atualizado = await instagramDb().prepare('UPDATE instagram_connections SET fields_json = ? WHERE subject_hash = ? AND token_cipher = ?').run(JSON.stringify(fields), c.subject_hash, c.token_cipher);
+    if (!confirmados.length) throw falha;
+    const atualizado = await instagramDb().prepare('UPDATE instagram_connections SET fields_json = ? WHERE subject_hash = ? AND token_cipher = ?').run(JSON.stringify(confirmados), c.subject_hash, c.token_cipher);
     if (!atualizado.changes) throw new InstagramError(409, 'A conexão mudou. Atualize a configuração.');
-    return { subscribed: true, fields };
+    return { subscribed: true, fields: confirmados };
   }
   const body = await metaRequest(`https://graph.instagram.com/${config.version}/${c.account_id}/subscribed_apps`, {
     method: 'POST', headers: { Authorization: `Bearer ${await connectionToken(c)}` }, body: new URLSearchParams({ subscribed_fields: fields.join(',') }),

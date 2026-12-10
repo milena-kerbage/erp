@@ -1,6 +1,7 @@
 import { InstagramError, instagramConfig, retentionDays } from './config.ts';
+import { carregarAjustesInstagram } from './ajustes.ts';
 import { digest, seal, secretMatches, subjectHash } from './crypto.ts';
-import { currentConnection, instagramDb, instagramTransaction, pruneEvents } from './store.ts';
+import { connectionForApp, instagramDb, instagramTransaction, pruneEvents } from './store.ts';
 import { receberDoWebhook } from './chat.ts';
 
 export function verifyChallenge(url: URL) {
@@ -29,10 +30,12 @@ function identities(value: unknown, result = new Set<string>(), depth = 0) {
 /** Armazena a entrada durável; a primeira versão ainda não cria leads nem responde a DMs. */
 export async function receiveWebhook(payload: unknown, now = Date.now()) {
   if (!record(payload) || payload.object !== 'instagram' || !Array.isArray(payload.entry) || payload.entry.length > 1000) throw new InstagramError(400, 'Evento do Instagram inválido.', 'INVALID_PAYLOAD');
+  await carregarAjustesInstagram();
+  const { appId } = instagramConfig();
   await pruneEvents(now);
   const db = instagramDb();
   return instagramTransaction(async () => {
-    const connection = await currentConnection();
+    const connection = await connectionForApp(appId);
     let stored = 0, ignored = 0, updates = 0;
     const novosContatos: string[] = [];
     for (const entry of payload.entry as unknown[]) {
@@ -56,7 +59,7 @@ export async function receiveWebhook(payload: unknown, now = Date.now()) {
         // Direct: a mensagem (ou o eco do que a conta enviou) entra no chat do ERP.
         if (event.kind === 'messaging') { const contato = await receberDoWebhook(event.value, entry.id, now); if (contato) novosContatos.push(contato); }
         const encoded = canonical({ account: entry.id, kind: event.kind, value: event.value });
-        const id = digest(`${instagramConfig().appId}:${encoded}`);
+        const id = digest(`${appId}:${encoded}`);
         const result = await db.prepare('INSERT INTO instagram_events (id,app_id,account_id,kind,payload_cipher,received_at) VALUES (?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING')
           .run(id, connection.app_id, entry.id, event.kind, seal(JSON.stringify(event.value), `event:${id}`), now);
         if (!result.changes) { ignored++; continue; }

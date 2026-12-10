@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { randomBytes, createHmac } from 'node:crypto';
 
 const folder = mkdtempSync(join(tmpdir(), 'mk-instagram-'));
-Object.assign(process.env, { NODE_ENV: 'test', DATABASE_URL: '', ALLOW_LOCAL_SQLITE: 'true', META_DELETION_DB_PATH: join(folder, 'meta.sqlite'),
+Object.assign(process.env, { NODE_ENV: 'test', DATABASE_URL: '', ALLOW_LOCAL_SQLITE: 'true', META_DELETION_DB_PATH: join(folder, 'meta.sqlite'), WHATSAPP_DB_PATH: join(folder, 'whatsapp.sqlite'),
   INSTAGRAM_APP_ID: '123456789', INSTAGRAM_APP_SECRET: 'instagram-login-secret-for-isolated-tests', INSTAGRAM_WEBHOOK_APP_SECRET: 'meta-webhook-secret-different-from-login',
   INSTAGRAM_VERIFY_TOKEN: randomBytes(32).toString('hex'), INSTAGRAM_GRAPH_VERSION: 'v27.0', INSTAGRAM_EXPECTED_USERNAME: 'milenakerbageatelie',
   INSTAGRAM_SCOPES: 'instagram_business_basic,instagram_business_manage_messages,instagram_business_manage_comments', INSTAGRAM_PUBLIC_BASE_URL: 'https://app.example.test',
@@ -28,7 +28,7 @@ const signed = (payload, secret = process.env.INSTAGRAM_APP_SECRET) => {
   return `${createHmac('sha256', secret).update(data).digest('base64url')}.${data}`;
 };
 beforeEach(async () => {
-  for (const table of ['instagram_event_subjects', 'instagram_events', 'instagram_connections', 'instagram_oauth_states', 'instagram_suppression', 'instagram_deletion_requests', 'instagram_lifecycle']) await store.instagramDb().prepare(`DELETE FROM ${table}`).run();
+  for (const table of ['instagram_chat_contatos', 'instagram_event_subjects', 'instagram_events', 'instagram_connections', 'instagram_oauth_states', 'instagram_suppression', 'instagram_deletion_requests', 'instagram_lifecycle']) await store.instagramDb().prepare(`DELETE FROM ${table}`).run();
 });
 after(async () => { await storage.closeDatabases(); rmSync(folder, { recursive: true, force: true }); });
 
@@ -178,11 +178,25 @@ test('exclusão pelo ID app-scoped apaga conexão/eventos e retorna protocolo id
   assert.equal((await store.completeDeletion(receipts[0].confirmation_code, 'completed', 'Revisão controlada dos demais registros concluída.')).status, 'completed');
   await assert.rejects(store.completeDeletion(receipts[0].confirmation_code, 'completed', 'Repetir revisão não é permitido.'), { status: 409 });
 });
-test('pedido de participante apaga seus eventos sem desconectar o perfil e bloqueia replay', async () => {
+test('pedido de participante apaga seus eventos e Direct sem desconectar o perfil ou reimportar o histórico', async () => {
   await store.saveConnection(input); const payload = event(); await webhook.receiveWebhook(payload);
+  const chat = await import('../src/lib/instagram/chat.ts');
+  assert.equal((await chat.mensagensDe(visitorId)).length, 1);
+  const other = '555555555';
+  const otherPayload = event('mid.other');
+  otherPayload.entry[0].messaging[0].sender.id = other;
+  await webhook.receiveWebhook(otherPayload);
   await store.removeSubject(visitorId, true);
   assert.ok(await store.currentConnection());
   assert.equal((await webhook.receiveWebhook(payload)).stored, 0);
+  assert.equal((await chat.mensagensDe(visitorId)).length, 0);
+  assert.equal((await chat.mensagensDe(other)).length, 1);
+  const sync = await chat.sincronizarHistorico(async () => Response.json({ data: [{
+    participants: { data: [{ id: accountId }, { id: visitorId }] },
+    messages: { data: [{ id: 'mid.history', from: { id: visitorId }, message: 'Histórico suprimido', created_time: new Date().toISOString() }] },
+  }] }));
+  assert.equal(sync.mensagens, 0);
+  assert.equal((await chat.mensagensDe(visitorId)).length, 0);
 });
 test('revogação invalida state e bloqueia gravação de OAuth iniciado antes da remoção', async () => {
   const now = Date.now(), state = await store.createState('admin', 'session', now - 1000);

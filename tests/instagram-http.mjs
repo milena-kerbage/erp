@@ -21,7 +21,7 @@ await auth.createUser('instagram-staff@example.test', 'Operador de teste', 'unus
 const cookie = `__Host-mk_session=${await auth.createSession('instagram-http-admin')}`, staffCookie = `__Host-mk_session=${await auth.createSession('instagram-http-staff')}`;
 let output = '';
 const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(port)], {
-  env: { ...process.env, NODE_ENV: 'production', NEXT_DIST_DIR: '.next-validacao', VERCEL: '', DATABASE_SSL_CA: '', SUPABASE_PROJECT_ID: '', SUPABASE_URL: '', R2_ACCESS_KEY_ID: '', R2_SECRET_ACCESS_KEY: '' }, stdio: ['ignore', 'pipe', 'pipe'],
+  env: { ...process.env, NODE_ENV: 'production', NEXT_DIST_DIR: process.env.NEXT_DIST_DIR || '.next-validacao', VERCEL: '', DATABASE_SSL_CA: '', SUPABASE_PROJECT_ID: '', SUPABASE_URL: '', R2_ACCESS_KEY_ID: '', R2_SECRET_ACCESS_KEY: '' }, stdio: ['ignore', 'pipe', 'pipe'],
 });
 server.stdout.on('data', data => { output = (output + data.toString()).slice(-5000); });
 server.stderr.on('data', data => { output = (output + data.toString()).slice(-5000); });
@@ -49,7 +49,11 @@ try {
   const starting = await post('/api/instagram/oauth/start'); assert.equal(starting.status, 200);
   const url = new URL((await starting.json()).authorizationUrl); assert.equal(url.origin, 'https://www.instagram.com'); assert.ok(url.searchParams.get('state'));
   const rejectedReturn = await request('/api/instagram/oauth/callback?code=secret&state=invalid', {}, true);
-  assert.equal(rejectedReturn.status, 303); assert.equal(rejectedReturn.headers.get('location'), publicOrigin + '/configuracoes/instagram?instagram=failed');
+  assert.equal(rejectedReturn.status, 303);
+  const rejectedLocation = new URL(rejectedReturn.headers.get('location'));
+  assert.equal(rejectedLocation.origin + rejectedLocation.pathname, publicOrigin + '/configuracoes/instagram');
+  assert.equal(rejectedLocation.searchParams.get('instagram'), 'failed');
+  assert.equal(rejectedLocation.searchParams.get('motivo'), 'STATE');
   const denied = await request('/api/instagram/oauth/callback?error=access_denied&state=' + url.searchParams.get('state'), {}, true);
   assert.equal(denied.status, 303); assert.match(denied.headers.get('location'), /instagram=denied$/);
   const verify = await post('/api/instagram/webhook/verify-token'); assert.equal((await verify.json()).verifyToken, verifyToken);
@@ -68,6 +72,7 @@ try {
   for (const secret of [loginSecret, webhookSecret, verifyToken, 'isolated-http-token']) assert.ok(!JSON.stringify(status).includes(secret));
   assert.equal((await request('/api/instagram/events')).status, 401);
   assert.equal((await (await request('/api/instagram/events', {}, true)).json()).events.length, 1);
+  assert.equal((await store.instagramDb().prepare('SELECT count(*) AS total FROM instagram_chat_mensagens').get()).total, 1);
   const deletion = await callback('/api/instagram/data-deletion', '111111111'); assert.equal(deletion.status, 200);
   const receipt = await deletion.json(); assert.match(receipt.confirmation_code, /^[a-f0-9]{48}$/);
   assert.deepEqual(await (await callback('/api/instagram/data-deletion', '111111111')).json(), receipt);
@@ -75,6 +80,7 @@ try {
   const tracking = await (await request('/api/instagram/data-deletion/status?code=' + receipt.confirmation_code)).json(); assert.equal(tracking.status, 'pending_review');
   assert.equal(await store.currentConnection(), undefined);
   assert.equal((await (await request('/api/instagram/status', {}, true)).json()).events.total, 0);
+  assert.equal((await store.instagramDb().prepare('SELECT count(*) AS total FROM instagram_chat_mensagens').get()).total, 0);
   assert.equal((await callback('/api/instagram/deauthorize', '111111111')).status, 200);
   assert.equal((await request('/api/instagram/deletion-requests')).status, 401);
   assert.equal((await request('/api/instagram/data-deletion/status?code=guess')).status, 404);

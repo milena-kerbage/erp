@@ -14,9 +14,11 @@ delete process.env.VERCEL;
 const storage = await import('../src/lib/database.ts');
 try {
   await engine.exec('CREATE ROLE anon; CREATE ROLE authenticated;');
-  for (const file of ['003_meta_deletion.sql', '015_instagram.sql', '015_instagram.sql']) await engine.exec(readFileSync(new URL(`../supabase/migrations/${file}`, import.meta.url), 'utf8'));
+  for (const file of ['004_integration_settings.sql', '003_meta_deletion.sql', '015_instagram.sql', '019_instagram_chat.sql', '015_instagram.sql', '019_instagram_chat.sql']) {
+    await engine.exec(readFileSync(new URL(`../supabase/migrations/${file}`, import.meta.url), 'utf8'));
+  }
   const tables = await engine.query("SELECT count(*)::int AS total, bool_and(rowsecurity) AS protected FROM pg_tables WHERE schemaname = 'erp_meta' AND tablename LIKE 'instagram_%'");
-  assert.deepEqual(tables.rows[0], { total: 7, protected: true });
+  assert.deepEqual(tables.rows[0], { total: 9, protected: true });
   const privileges = await engine.query("SELECT has_table_privilege('anon','erp_meta.instagram_connections','SELECT') AS anon, has_table_privilege('authenticated','erp_meta.instagram_events','SELECT') AS authenticated");
   assert.deepEqual(privileges.rows[0], { anon: false, authenticated: false });
   await socket.start();
@@ -27,6 +29,10 @@ try {
   const payload = { object: 'instagram', entry: [{ id: '222222222', time: now, changes: [{ field: 'comments', value: { id: '444444444', from: { id: '333333333' }, text: 'Comentário privado de teste' } }] }] };
   assert.equal((await webhook.receiveWebhook(payload)).stored, 1);
   assert.equal((await webhook.receiveWebhook(payload)).stored, 0);
+  const direct = { object: 'instagram', entry: [{ id: '222222222', time: now, messaging: [{ sender: { id: '333333333' }, recipient: { id: '222222222' }, message: { mid: 'mid.postgres', text: 'Direct privado de teste' } }] }] };
+  assert.equal((await webhook.receiveWebhook(direct)).stored, 1);
+  assert.equal((await webhook.receiveWebhook(direct)).stored, 0);
+  assert.equal((await store.instagramDb().prepare('SELECT count(*) AS total FROM instagram_chat_mensagens').get()).total, 1);
   const state = await store.createState('admin', 'session');
   assert.ok(await store.consumeState(state, 'admin', 'session'));
   assert.equal(await store.consumeState(state, 'admin', 'session'), null);
@@ -34,6 +40,7 @@ try {
   assert.equal(new Set(results.map(r => r.confirmation_code)).size, 1);
   assert.equal(await store.currentConnection(), undefined);
   assert.equal((await store.instagramDb().prepare('SELECT count(*) AS total FROM instagram_events').get()).total, 0);
+  assert.equal((await store.instagramDb().prepare('SELECT count(*) AS total FROM instagram_chat_mensagens').get()).total, 0);
   assert.equal((await store.completeDeletion(results[0].confirmation_code, 'completed', 'Revisão PostgreSQL isolada concluída.')).status, 'completed');
-  console.log('OK: migração PostgreSQL idempotente, 7 tabelas com RLS/grants privados, lock transacional, OAuth state, eventos, deduplicação, exclusão e revisão.');
+  console.log('OK: migrações PostgreSQL idempotentes, 9 tabelas com RLS/grants privados, lock transacional, OAuth state, eventos, Direct, deduplicação, exclusão e revisão.');
 } finally { await storage.closeDatabases(); await socket.stop().catch(() => {}); await engine.close(); }

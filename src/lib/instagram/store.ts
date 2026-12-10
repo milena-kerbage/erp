@@ -42,7 +42,10 @@ export function instagramTransaction<T>(operation: () => Promise<T>) {
 export type Connection = { subject_hash: string; account_hash: string; app_id: string; account_id: string; username: string; token_cipher: string; scopes_json: string; expires_at: number; refreshed_at: number; connected_at: number; fields_json: string };
 export async function currentConnection() {
   await carregarAjustesInstagram();
-  return await instagramDb().prepare('SELECT * FROM instagram_connections WHERE app_id = ?').get(instagramConfig().appId) as Connection | undefined;
+  return connectionForApp(instagramConfig().appId);
+}
+export async function connectionForApp(appId: string) {
+  return await instagramDb().prepare('SELECT * FROM instagram_connections WHERE app_id = ?').get(appId) as Connection | undefined;
 }
 export async function createState(userId: string, session: string, now = Date.now()) {
   const value = randomBytes(32).toString('hex'), db = instagramDb();
@@ -69,7 +72,7 @@ export async function saveConnection(input: { subjectId: string; accountId: stri
     const revoked = await db.prepare('SELECT changed_at FROM instagram_lifecycle WHERE app_id = ?').get(appId);
     if (revoked && Number(revoked.changed_at) >= (input.authorizedAt ?? now)) throw new InstagramError(409, 'A conexão foi revogada durante a autorização. Inicie um novo login.', 'STALE_AUTHORIZATION');
     // O Ateliê conecta uma conta por aplicativo; não troca silenciosamente para outro perfil.
-    const previous = await currentConnection();
+    const previous = await connectionForApp(appId);
     if (previous && previous.account_id !== input.accountId) throw new InstagramError(409, 'Desconecte a conta atual antes de conectar outro perfil.', 'ACCOUNT_ALREADY_CONNECTED');
     await db.prepare('DELETE FROM instagram_connections WHERE app_id = ?').run(appId);
     await db.prepare('INSERT INTO instagram_connections (subject_hash,account_hash,app_id,account_id,username,token_cipher,scopes_json,expires_at,refreshed_at,connected_at,fields_json) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
@@ -104,6 +107,12 @@ export async function removeSubject(id: string, deletion: boolean, now = Date.no
         await db.prepare('DELETE FROM instagram_event_subjects WHERE event_id = ?').run(String(event.event_id));
         await db.prepare('DELETE FROM instagram_events WHERE id = ?').run(String(event.event_id));
       }
+    }
+    if (deletion) {
+      // A FK do Direct apaga também as mensagens ligadas aos contatos excluídos.
+      await db.prepare(`DELETE FROM instagram_chat_contatos WHERE igsid = ? OR account_id = ? OR account_id IN (
+        SELECT account_id FROM instagram_connections WHERE subject_hash = ? OR account_hash = ?
+      )`).run(id, id, hash, hash);
     }
     await db.prepare('DELETE FROM instagram_connections WHERE subject_hash = ? OR account_hash = ?').run(hash, hash);
     // Invalida autorizações em andamento para impedir reconexão por callback antigo.

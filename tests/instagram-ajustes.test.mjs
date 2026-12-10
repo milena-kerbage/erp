@@ -77,7 +77,8 @@ test('login pelo Facebook (config_id): URL igual à da Meta, troca com o segredo
   assert.equal(config.instagramConfig().pageId, '222');
   assert.ok(conexao.expires_at > Date.now() + 300 * 86400_000, 'acesso da página não vence');
   const inscricao = await api.subscribeAccount(fetcher);
-  assert.ok(inscricao.fields.includes('messages') && inscricao.fields.includes('comments'));
+  assert.deepEqual(inscricao.fields, ['messages', 'messaging_postbacks', 'message_reads', 'message_reactions']);
+  assert.deepEqual(JSON.parse((await store.currentConnection()).fields_json), inscricao.fields);
   assert.ok(chamadas.includes('POST 222/subscribed_apps'));
   assert.equal((await api.refreshToken(fetcher)).naoVence, true, 'acesso pelo Facebook não usa a renovação do Instagram');
 });
@@ -163,6 +164,12 @@ test('login unificado: a conta vem de /me/assigned_instagram_accounts, sem pági
   const inscricao = await api.subscribeAccount(montar([]));
   assert.equal(inscricao.subscribed, true); assert.ok(inscricao.fields.includes('messages') && inscricao.fields.includes('comments'));
   assert.deepEqual(chamadas, [`POST graph.facebook.com ${IG}/subscribed_apps`]);
+  const inscricaoParcial = await api.subscribeAccount(async (_url, options) => {
+    const campos = options.body.get('subscribed_fields');
+    return campos === 'messages' ? Response.json({ success: true }) : Response.json({ error: { code: 100 } }, { status: 400 });
+  });
+  assert.deepEqual(inscricaoParcial.fields, ['messages']);
+  assert.deepEqual(JSON.parse((await store.currentConnection()).fields_json), ['messages']);
   // Mesmo que alguém cadastre de novo um ID de página, a conexão unificada continua falando pela conta do Instagram.
   await ajustes.salvarAjustesInstagram({ pageId: '123456789012345' }, 'gestor');
   assert.equal(config.usaPaginaDoFacebook(), false);
