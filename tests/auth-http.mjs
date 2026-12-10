@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
-import { createUser, hashPassword, newToken, db, digest, issueReset, findUser, createSession } from '../src/lib/auth/core.ts';
+import { createUser, hashPassword, newToken, db, digest, issueReset, findUser, createSession, SESSION_TTL } from '../src/lib/auth/core.ts';
 const origin=process.env.AUTH_TEST_ORIGIN || 'http://localhost:3000';
+const server = new URL(origin);
+if (!['http:', 'https:'].includes(server.protocol) || !['localhost', '127.0.0.1', '[::1]'].includes(server.hostname)) {
+  throw new Error('AUTH_TEST_ORIGIN deve apontar para a instância HTTP local de teste.');
+}
+if (process.env.DATABASE_URL || process.env.ALLOW_LOCAL_SQLITE !== 'true' || !process.env.AUTH_DB_PATH) {
+  throw new Error('Use um AUTH_DB_PATH temporário, ALLOW_LOCAL_SQLITE=true e DATABASE_URL vazio.');
+}
 const id=newToken(), email=`test-${id}@example.test`;
 let password=`Teste!${newToken()}`;
 const createdKeys=[];
@@ -13,7 +20,8 @@ async function login() {
   const header=response.headers.get('set-cookie');
   assert.match(header,/HttpOnly/i);assert.match(header,/SameSite=lax/i);assert.match(header,/Path=\//i);
   if(process.env.AUTH_ORIGIN?.startsWith('https://')) assert.match(header,/Secure/i);
-  assert.ok(!/Max-Age|Expires/i.test(header),'cookie de sessão sem persistência');
+  const maxAge = header.match(/(?:^|;\s*)Max-Age=(\d+)(?:;|$)/i)?.[1];
+  assert.equal(Number(maxAge), Math.floor(SESSION_TTL / 1000), 'cookie persiste pelo prazo da sessão');
   return header.split(';')[0];
 }
 try {

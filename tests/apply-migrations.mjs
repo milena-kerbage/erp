@@ -1,10 +1,12 @@
 // Valida scripts/apply-migrations.mjs contra PostgreSQL em WASM (PGlite). Não conecta ao Supabase.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
 
 const engine = await PGlite.create();
+const files = readdirSync(new URL('../supabase/migrations/', import.meta.url)).filter(name => /^\d+_.+\.sql$/.test(name)).sort();
 const port = Number(process.env.MIGRATE_TEST_PORT || 55442);
 const socket = new PGLiteSocketServer({ db: engine, host: '127.0.0.1', port });
 const password = 'senha-sintetica-de-teste';
@@ -33,18 +35,21 @@ try {
 
   const applied = await run(['--confirm=APLICAR-MIGRACOES']);
   assert.equal(applied.status, 0, applied.output);
-  for (const file of ['001_auth.sql', '002_whatsapp.sql', '003_meta_deletion.sql', '004_integration_settings.sql', '005_integration_manager.sql', '006_erp.sql', '007_workspace_access.sql', '008_loja_avaliacoes.sql', '009_loja_clientes.sql', '010_loja_gestao.sql', '011_performance.sql', '012_storage.sql', '013_crm_reporting_indexes.sql', '014_image_compression.sql']) assert.ok(applied.output.includes(`✓ ${file}`), applied.output);
-  assert.equal(await count(), 59);
-  assert.match(applied.output, /erp_core: 31 tabela\(s\), RLS em 31/);
+  assert.deepEqual([...applied.output.matchAll(/^\s*✓ (\d+_.+\.sql)$/gm)].map(match => match[1]), files);
+  const total = await count();
+  assert.equal(total, 71);
+  for (const [schema, tables] of Object.entries({ erp_auth: 12, erp_whatsapp: 18, erp_meta: 10, erp_core: 31 })) {
+    assert.ok(applied.output.includes(`${schema}: ${tables} tabela(s), RLS em ${tables}`), applied.output);
+  }
   assert.equal((await engine.query("SELECT count(*)::int AS total FROM pg_tables WHERE schemaname LIKE 'erp\\_%' AND NOT rowsecurity")).rows[0].total, 0);
-  console.log('OK: quatorze migrações aplicadas em ordem, 59 tabelas, RLS em todas');
+  console.log(`OK: ${files.length} migrações aplicadas em ordem, ${total} tabelas, RLS em todas`);
 
   const again = await run(['--confirm=APLICAR-MIGRACOES']);
   assert.equal(again.status, 1);
-  assert.match(again.output, /Já existem 59 tabela/);
+  assert.ok(again.output.includes(`Já existem ${total} tabela`), again.output);
   const idempotent = await run(['--confirm=APLICAR-MIGRACOES', '--allow-existing']);
   assert.equal(idempotent.status, 0, idempotent.output);
-  assert.equal(await count(), 59);
+  assert.equal(await count(), total);
   console.log('OK: reaplicar exige --allow-existing e é idempotente');
 } finally {
   await socket.stop().catch(() => {});

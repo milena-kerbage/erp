@@ -1,11 +1,12 @@
 // Valida scripts/check-database.mjs contra PostgreSQL em WASM (PGlite). Não conecta ao Supabase.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { PGlite } from '@electric-sql/pglite';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
 
 const engine = await PGlite.create();
+const files = readdirSync(new URL('../supabase/migrations/', import.meta.url)).filter(name => /^\d+_.+\.sql$/.test(name)).sort();
 const port = Number(process.env.DB_CHECK_TEST_PORT || 55441);
 const socket = new PGLiteSocketServer({ db: engine, host: '127.0.0.1', port });
 const password = 'senha-sintetica-de-teste';
@@ -50,14 +51,15 @@ try {
   console.log('OK: banco vazio é reportado sem alterar nada e sem expor a conexão');
 
   await engine.exec('CREATE ROLE anon; CREATE ROLE authenticated;');
-  for (const file of ['001_auth.sql', '002_whatsapp.sql', '003_meta_deletion.sql', '004_integration_settings.sql', '005_integration_manager.sql', '006_erp.sql', '007_workspace_access.sql', '008_loja_avaliacoes.sql', '009_loja_clientes.sql', '010_loja_gestao.sql', '011_performance.sql', '012_storage.sql', '013_crm_reporting_indexes.sql', '014_image_compression.sql']) {
+  for (const file of files) {
     await engine.exec(readFileSync(new URL(`../supabase/migrations/${file}`, import.meta.url), 'utf8'));
   }
   const migrated = await run();
   assert.equal(migrated.status, 0, migrated.output);
-  for (const schema of ['erp_auth: 12/12', 'erp_whatsapp: 15/15', 'erp_meta: 1/1', 'erp_core: 31/31', 'RLS habilitado em 59/59', 'anon e authenticated sem USAGE', 'nenhuma concessão']) assert.ok(migrated.output.includes(schema), `esperava "${schema}" em:\n${migrated.output}`);
+  for (const schema of ['erp_auth: 12/12', 'erp_whatsapp: 18/18', 'erp_meta: 10/10', 'erp_core: 31/31', 'RLS habilitado em 71/71', 'anon e authenticated sem USAGE', 'nenhuma concessão']) assert.ok(migrated.output.includes(schema), `esperava "${schema}" em:\n${migrated.output}`);
+  assert.doesNotMatch(migrated.output, /tabelas fora do esperado em esquemas erp_/);
   assert.match(migrated.output, /erp_core\.records: 0 registro/);
-  console.log('OK: esquemas, RLS e privilégios verificados nas quatorze migrações');
+  console.log(`OK: esquemas, RLS e privilégios verificados nas ${files.length} migrações`);
 
   const unconfirmed = await run(['--write-test']);
   assert.equal(unconfirmed.status, 1);
