@@ -54,15 +54,18 @@ export function RecordEditor({ resource, record, open, onClose, onSaved, relatio
       return next;
     });
   };
-  async function submit(event: FormEvent) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const formData = new FormData(event.currentTarget);
     setSaving(true); setError("");
     try {
       if (dependencyError) throw new Error(dependencyError);
       const payload: Record<string, unknown> = {};
       for (const field of definition.fields) {
-        const raw = values[field.key];
-        if (field.required && (raw === "" || raw === undefined)) throw new Error(`Preencha ${field.label.toLowerCase()}.`);
+        const isDate = field.kind === "date" || field.kind === "datetime-local";
+        const raw = isDate ? formData.get(field.key) : values[field.key];
+        const label = isTask && field.key === "startAt" ? "prazo" : field.label.toLowerCase();
+        if (field.required && (raw === "" || raw == null)) throw new Error(`Preencha ${label}.`);
         payload[field.key] = field.kind === "datetime-local" && raw ? new Date(`${String(raw)}:00-03:00`).toISOString() : field.kind === "number" ? Number(raw) : field.kind === "checkbox" ? Boolean(raw) : String(raw ?? "").trim();
       }
       if (resource === "agenda") {
@@ -90,7 +93,7 @@ export function RecordEditor({ resource, record, open, onClose, onSaved, relatio
           return <Label key={field.key}>{field.label}{field.required && " *"}<NativeSelect value={String(value)} onChange={(event) => set(field.key, event.target.value)} required={field.required} disabled={saving}><option value="">{field.required ? "Selecione" : "Sem vínculo"}</option>{choices.map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}</NativeSelect>{field.hint && <Hint>{field.hint}</Hint>}{field.kind === "relation" && !choices.length && <Hint>Não há cadastros disponíveis. Cadastre o {field.relation === "leads" ? "cliente / lead" : "registro relacionado"} primeiro.</Hint>}</Label>;
         }
         if (field.kind === "checkbox") return <Label key={field.key}><span><input type="checkbox" checked={Boolean(value)} disabled={saving} onChange={(event) => set(field.key, event.target.checked)} /> {field.label}</span></Label>;
-        const common = { label: isTask && field.key === "startAt" ? "Prazo" : field.label, value: String(value), required: field.required || field.key === "endAt", disabled: saving || (resource === "pedidos" && field.key === "total" && Boolean(values.orcamentoId)), onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set(field.key, event.target.value), hint: field.kind === "datetime-local" ? "Horário de Fortaleza / Brasília (UTC−3)." : field.hint };
+        const common = { name: field.key, label: isTask && field.key === "startAt" ? "Prazo" : field.label, value: String(value), required: field.required || field.key === "endAt", disabled: saving || (resource === "pedidos" && field.key === "total" && Boolean(values.orcamentoId)), onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set(field.key, event.target.value), hint: field.kind === "datetime-local" ? "Horário de Fortaleza / Brasília (UTC−3)." : field.hint };
         return field.kind === "textarea" ? <TextField key={field.key} {...common} multiline maxLength={4000} /> : <TextField key={field.key} {...common} type={field.kind || "text"} min={field.min} step={field.step} maxLength={field.kind === "text" || !field.kind ? 240 : undefined} />;
       })}</FieldGrid>
       {resource === "orcamentos" && <BudgetItems items={items} discount={discount} onChange={setItems} onDiscount={setDiscount} disabled={saving} />}

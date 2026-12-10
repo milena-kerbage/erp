@@ -48,9 +48,8 @@ export type NavModule = {
  * mostra as seções (`tabs`) do módulo atual.
  *
  * Liberados (2026-11-19, a pedido): Painel, Leads e clientes, WhatsApp, Instagram e E-commerce, além das Configurações
- * (sem elas não há como conectar o WhatsApp, editar funis nem cuidar da equipe). Os demais módulos estão com `soon`:
- * aparecem com o selo "Produção" e a tela deles fica bloqueada (AppShell + LockedModule), mesmo já tendo página
- * pronta. Para liberar um módulo, basta tirar o `soon` dele.
+ * (sem elas não há como conectar o WhatsApp, editar funis nem cuidar da equipe). Agenda e Orçamentos estão disponíveis
+ * para a equipe. As entradas com `soon` exibem a tela de bloqueio (AppShell + LockedModule).
  *
  * Ícones vêm de `@phosphor-icons/react/ssr` para que este arquivo possa ser
  * importado tanto em Server quanto em Client Components.
@@ -72,19 +71,11 @@ export const navigation = {
       label: "Agenda",
       href: "/agenda",
       icon: CalendarBlankIcon,
-      soon: {
-        description: "Entregas, retiradas e compromissos do ateliê num calendário só, com lembretes para a equipe.",
-        features: ["Calendário por pessoa da equipe", "Lembretes de prazos e entregas", "Compromissos ligados à oportunidade"],
-      },
     },
     {
       label: "Orçamentos",
       href: "/orcamentos",
       icon: CalculatorIcon,
-      soon: {
-        description: "Monte orçamentos com produtos, personalização e prazos, e envie para aprovação.",
-        features: ["Modelos de orçamento por tipo de produto", "Envio pelo WhatsApp", "Aprovação que já vira pedido"],
-      },
     },
     {
       label: "Pedidos",
