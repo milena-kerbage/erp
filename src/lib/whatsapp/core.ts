@@ -3,6 +3,7 @@ import { eventoDaOrigem, lerReferencia, limparReferencias, origemDoAnuncio, REF_
 import type { OrigemLead } from '../../loja/lib/rastreamento/origem.ts';
 import { databaseLimited } from '../rate-limit.ts';
 import { effectiveConfiguration, environmentConfiguration, integrationSettingsSchema } from './config.ts';
+import { variantesDoTelefone } from './phone.ts';
 export { effectiveConfiguration } from './config.ts';
 import { createHash, createHmac, timingSafeEqual, randomUUID } from 'node:crypto';
 
@@ -187,6 +188,20 @@ function conversationFromRow(row: ConversationRow) {
 export async function conversation(phone: string, userId = '') {
   const row = await db().prepare(`${summarySql} WHERE phone = ?`).get(userId, phone) as ConversationRow | undefined;
   return row ? conversationFromRow(row) : null;
+}
+
+/** Oferece apenas uma variante brasileira documentada no histórico e sem contato exato cadastrado. */
+export async function varianteComHistorico(phone: string) {
+  const variant = variantesDoTelefone(phone).find(item => item !== phone && /^55\d{10,11}$/.test(item));
+  if (!/^55\d{10,11}$/.test(phone) || !variant) return null;
+  const row = await db().prepare(`SELECT c.phone FROM contacts c
+    WHERE c.phone = ? AND c.opted_out = 0
+      AND NOT EXISTS (SELECT 1 FROM contacts exact WHERE exact.phone = ?)
+      AND EXISTS (SELECT 1 FROM messages m WHERE m.phone = c.phone AND m.type NOT IN ${INTERNAS})`).get(variant, phone);
+  if (!row) return null;
+  const { suppressionSecret } = await effectiveConfiguration();
+  if (suppressionSecret.length < 32 || await suppressed(phone, suppressionSecret) || await suppressed(variant, suppressionSecret)) return null;
+  return variant;
 }
 export type FiltroConversas = { userId?: string; aba?: string; busca?: string; etiqueta?: string; limit?: number; offset?: number; periodo?: string; resposta?: string; janela?: string; situacoes?: string[]; responsaveis?: string[]; etiquetas?: string[]; soFixadas?: boolean };
 const semAcento = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();

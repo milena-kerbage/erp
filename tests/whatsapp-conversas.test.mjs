@@ -378,3 +378,35 @@ test('a primeira página exibe evento interno escrito depois do relógio da mesm
   assert.ok(page.nextBefore);
   assert.deepEqual((await core.messagesFor(phone, page.nextBefore, 1)).messages.map(message => message.text), ['Olá']);
 });
+
+test('chat da oportunidade prioriza telefone exato e só sugere variante com histórico livre', async () => {
+  const { createLead, archiveLead } = await import('../src/lib/erp/core.ts');
+  const { telefonesDaOportunidade } = await import('../src/lib/whatsapp/ficha.ts');
+  const actor = { id: 'u1', name: 'Equipe', email: 'equipe@example.test', permission: 'admin' };
+  const makeLead = (name, phone) => createLead({ lead: { name, phone, funnelId: 'vendas', stage: 'novo' } }, actor);
+  const phone = '5585999110951', variant = '558599110951';
+  const { lead } = await makeLead('Ficha para checar variante', phone.slice(2));
+  assert.deepEqual(await telefonesDaOportunidade(lead.id), { phone, variant: null });
+
+  await core.receiveWebhook(mensagem(variant, 'wamid.crm-variante', 'Histórico da variante'));
+  assert.deepEqual(await telefonesDaOportunidade(lead.id), { phone, variant });
+  assert.deepEqual((await core.messagesFor(variant)).messages.map(item => item.text), ['Histórico da variante']);
+  assert.deepEqual((await core.messagesFor(phone)).messages, [], 'sem misturar mensagens no número da ficha');
+
+  const { lead: reverse } = await makeLead('Ficha sem o nono dígito', '8551230952');
+  const withNinth = '5585951230952';
+  await core.receiveWebhook(mensagem(withNinth, 'wamid.crm-variante-inversa', 'Histórico com o nono dígito'));
+  assert.deepEqual(await telefonesDaOportunidade(reverse.id), { phone: '558551230952', variant: withNinth });
+
+  const { lead: other } = await makeLead('Outra oportunidade', variant.slice(2));
+  assert.deepEqual(await telefonesDaOportunidade(lead.id), { phone, variant: null });
+  await archiveLead(other.id, other.revision, actor);
+
+  await core.receiveWebhook(mensagem(phone, 'wamid.crm-exato', 'Histórico do número exato'));
+  assert.deepEqual(await telefonesDaOportunidade(lead.id), { phone, variant: null });
+  assert.deepEqual((await core.messagesFor(phone)).messages.map(item => item.text), ['Histórico do número exato']);
+  await core.setConsent({phone, status: 'revoked', source: 'Solicitou parar o contato.'}, actor.id);
+  assert.deepEqual(await telefonesDaOportunidade(lead.id), { phone, variant: null }, 'opt-out do número exato mantém a proteção');
+  await core.deleteContact(phone);
+  assert.deepEqual(await telefonesDaOportunidade(lead.id), { phone, variant: null }, 'exclusão do número exato mantém a proteção');
+});

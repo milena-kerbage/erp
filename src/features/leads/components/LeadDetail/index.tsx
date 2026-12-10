@@ -14,7 +14,8 @@ import { useIsMobile } from "@/lib/useMediaQuery";
 import { useFunnels, useWorkspace } from "@/features/settings/store";
 import { RecordEditor } from "@/features/operations/components/RecordEditor";
 import { composerAttachments, useLeads } from "../../store";
-import { ConversaDaOportunidade, telefoneWhatsAppDoLead } from "@/features/whatsapp/conversas/ConversaDaOportunidade";
+import { ConversaDaOportunidade } from "@/features/whatsapp/conversas/ConversaDaOportunidade";
+import { telefoneWhatsAppDoLead } from "@/lib/whatsapp/phone";
 import { LeadChat } from "./LeadChat";
 import { LeadProfile } from "./LeadProfile";
 import { Aside, Card, ChatTabs, PaneSwitch, PaneSwitchItem, PaneThumb, Root } from "./styles";
@@ -186,7 +187,7 @@ export function LeadDetail({ leadId }: { leadId: string }) {
           </ChatTabs>
         )}
         {whatsapp && chatTab === "whatsapp" ? (
-          <ConversaDaOportunidade telefone={whatsapp} lead={lead} funil={funnel} visivel={!mobile || pane === "chat"} aoMoverEtapa={(stage) => stage !== lead.stage && moveLead(lead.id, stage, teamMember.name)} />
+          <ConversaDaOportunidade key={`${lead.id}:${whatsapp}`} telefone={whatsapp} lead={lead} funil={funnel} visivel={!mobile || pane === "chat"} aoMoverEtapa={(stage) => stage !== lead.stage && moveLead(lead.id, stage, teamMember.name)} />
         ) : (
         <LeadChat
           lead={lead}

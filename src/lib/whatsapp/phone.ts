@@ -8,3 +8,10 @@ export function variantesDoTelefone(phoneInput: string) {
   for (const forma of [...formas]) if (forma.length === 10 || forma.length === 11) formas.add(`55${forma}`);
   return [...formas].filter(Boolean);
 }
+
+/** O CRM aceita DDD + número brasileiro ou um telefone internacional completo. */
+export function telefoneWhatsAppDoLead(phone: string) {
+  const digits = phone.replace(/\D/g, '');
+  const international = digits.length === 10 || digits.length === 11 ? `55${digits}` : digits;
+  return /^[1-9]\d{7,14}$/.test(international) ? international : null;
+}

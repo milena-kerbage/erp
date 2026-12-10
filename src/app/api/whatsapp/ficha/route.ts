@@ -1,11 +1,16 @@
 import { api } from '@/lib/whatsapp/server';
 import { errorResponse, jsonBody, noStore } from '@/lib/whatsapp/server';
-import { criarLeadDaConversa, leadDoTelefone, salvarNaFicha } from '@/lib/whatsapp/ficha';
-import { requireErpActor } from '@/lib/erp/server';
+import { criarLeadDaConversa, leadDoTelefone, salvarNaFicha, telefonesDaOportunidade } from '@/lib/whatsapp/ficha';
+import { erpApi, requireErpActor } from '@/lib/erp/server';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 // A ficha lateral da conversa: qual oportunidade do CRM tem este telefone; e "Salvar na ficha" (a mídia vira arquivo dela).
-export async function GET(request: Request) { return api(request, async () => ({ lead: await leadDoTelefone(new URL(request.url).searchParams.get('phone')) }), false, 300); }
+export async function GET(request: Request) {
+  const params = new URL(request.url).searchParams;
+  const id = params.get('leadId');
+  if (id !== null) return erpApi(request, {}, () => telefonesDaOportunidade(id));
+  return api(request, async () => ({ lead: await leadDoTelefone(params.get('phone')) }), false, 300);
+}
 export async function POST(request: Request) {
   try {
     const actor = await requireErpActor(request, { mutation: true });
