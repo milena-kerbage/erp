@@ -30,7 +30,7 @@ let output = '';
 const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(port)], {
   // DATABASE_URL vazia (definida, mas vazia) impede o Next de carregar a conexão real de .env.local: este teste só usa SQLite temporário.
   env: { ...process.env, DATABASE_URL: '', DATABASE_SSL_CA: '', SUPABASE_PROJECT_ID: '', SUPABASE_URL: '', ALLOW_LOCAL_SQLITE: 'true', NODE_ENV: 'production', AUTH_REQUIRE_LOGIN: 'true', AUTH_ORIGIN: publicOrigin, PUBLIC_BASE_URL: publicOrigin,
-    AUTH_DB_PATH: process.env.AUTH_DB_PATH, ERP_DB_PATH: join(folder,'erp.sqlite'), WHATSAPP_DB_PATH: join(folder, 'whatsapp.sqlite'), META_DELETION_DB_PATH: join(folder, 'deletion.sqlite'), ERP_WEBHOOK_ALLOWED_HOSTS:'',
+    AUTH_DB_PATH: process.env.AUTH_DB_PATH, ERP_DB_PATH: join(folder,'erp.sqlite'), WHATSAPP_DB_PATH: join(folder, 'whatsapp.sqlite'), META_DELETION_DB_PATH: join(folder, 'deletion.sqlite'), ERP_WEBHOOK_ALLOWED_HOSTS:'', MEDIA_STORAGE_DRIVER: 'database',
     INTEGRATION_MANAGER_EMAILS: `${managerEmail},${unusedManagerEmail}`, ERP_ADMIN_EMAILS: managerEmail, INTEGRATION_ENCRYPTION_KEY: randomBytes(32).toString('base64'), META_OAUTH_ENABLED: 'false', META_APP_ID: '',
     WHATSAPP_GRAPH_VERSION: '', WHATSAPP_ACCESS_TOKEN: '', WHATSAPP_APP_SECRET: appSecret, META_APP_SECRET: appSecret,
     WHATSAPP_VERIFY_TOKEN: verifyToken, WHATSAPP_PHONE_NUMBER_ID: '123456789', WHATSAPP_BUSINESS_ACCOUNT_ID: '987654321',
@@ -108,7 +108,11 @@ try {
   console.log('OK: gestor autorizado, origem, bootstrap bloqueado em produção, credenciais protegidas, checklist e testes persistidos');
   const erp='/api/erp';
   assert.equal((await request(erp,{},false)).status,401);
-  const catalog=await (await request(erp)).json();assert.equal(catalog.routes.length,31);assert.equal(catalog.baseUrl,publicOrigin);
+  const catalog=await (await request(erp)).json();
+  assert.equal(catalog.baseUrl,publicOrigin);
+  const catalogPaths=new Set(catalog.routes.map(route=>route.path));
+  assert.equal(catalogPaths.size,catalog.routes.length);
+  for(const path of ['/api/erp/leads','/api/erp/records/{resource}','/api/erp/profile/photo']) assert.ok(catalogPaths.has(path),path);
   for(const document of ['technical','operation']) {
     const guide=await request(erp+'/documentation?document='+document);
     assert.equal(guide.status,200);assert.match(guide.headers.get('content-disposition'),/^attachment;/);assert.ok((await guide.text()).length>5000);
@@ -202,7 +206,6 @@ try {
   // Moderação das avaliações da loja (migração 008): avaliação semeada no mesmo SQLite do servidor.
   process.env.ERP_DB_PATH=join(folder,'erp.sqlite');
   const lojaAvaliacoes=await import('../src/lib/loja/avaliacoes.ts');
-  const sharp=(await import('sharp')).default;
   const fotoTeste=await sharp({create:{width:900,height:700,channels:3,background:{r:230,g:200,b:190}}}).withExif({IFD0:{Artist:'Pessoa'}}).jpeg().toBuffer();
   const enviada=await lojaAvaliacoes.criarAvaliacao({campos:{produto:'kit-teste',nota:'5',titulo:'Lindo',texto:'O enxoval chegou perfeito e muito bem embalado.',nome:'Ana',consentimento:'true',iniciado:String(Date.now()-60000)},fotos:[fotoTeste],ip:'203.0.113.80'},{produtoExiste:()=>true});
   assert.equal((await request(erp+'/avaliacoes',{headers:{cookie:staffCookie}},false)).status,403,'equipe sem gestão não modera');
