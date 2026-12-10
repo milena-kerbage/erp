@@ -22,8 +22,8 @@ export function telefoneWhatsAppDoLead(telefone: string): string | null {
 
 const nada = () => {};
 
-export function ConversaDaOportunidade({ telefone, lead, funil, aoMoverEtapa }: { telefone: string; lead: Lead; funil?: Funnel; aoMoverEtapa: (etapa: string) => void }) {
-  const estado = useConversas(telefone, { semUrl: true });
+export function ConversaDaOportunidade({ telefone, lead, funil, visivel, aoMoverEtapa }: { telefone: string; lead: Lead; funil?: Funnel; visivel: boolean; aoMoverEtapa: (etapa: string) => void }) {
+  const estado = useConversas(telefone, { semUrl: true, chatVisivel: visivel });
   const equipe = useTeam();
   const { currentUser: eu } = useWorkspace();
   const { conversaSelecionada, fio, erro, setErro } = estado;

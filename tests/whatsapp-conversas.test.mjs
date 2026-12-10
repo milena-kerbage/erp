@@ -335,3 +335,46 @@ test('mensagem recebida sem campanha cria oportunidade ativa, atualiza último c
   assert.equal((await leadDoTelefone(F)).id, linked.id, 'botão manual e fila usam a mesma oportunidade');
   assert.equal((await erp.leadsSnapshot()).leads.filter(row => row.phone === F).length, 1);
 });
+
+test('filtro de não lidas do CRM usa os contatos do WhatsApp, inclusive número brasileiro sem DDI', async () => {
+  const { createLead, leadsSnapshot } = await import('../src/lib/erp/core.ts');
+  const { crmPage } = await import('../src/lib/erp/crm.ts');
+  const { sincronizarOportunidadesWhatsApp } = await import('../src/lib/whatsapp/origemCrm.ts');
+  const local = '85981110091', phone = '558581110091';
+  const input = { name: 'Cliente com mensagem pendente', phone: local, funnelId: 'vendas', stage: 'novo' };
+  const actor = { id: 'u1', name: 'Equipe', email: 'equipe@example.test', permission: 'admin' };
+  const { lead } = await createLead({ lead: { ...input, tags: [] } }, actor);
+
+  await core.receiveWebhook(mensagem(phone, 'wamid.crm-nao-lida', 'Olá, vocês fazem enxoval?'));
+  await core.receiveWebhook(mensagem(phone, 'wamid.crm-nao-lida-2', 'Qual o prazo?'));
+  await sincronizarOportunidadesWhatsApp();
+  assert.equal((await leadsSnapshot()).leads.filter(row => row.phone === local || row.phone === phone).length, 1);
+  const query = { q: input.name, unread: true };
+  const unread = await crmPage(query);
+  assert.equal(unread.pagination.total, 1);
+  assert.deepEqual(unread.leads.map(item => item.id), [lead.id]);
+  const unreadForPhone = async () => (await core.unreadPhoneCounts()).find(item => item.phone === phone)?.count ?? 0;
+  assert.equal(await unreadForPhone(), 2);
+
+  await core.markConversationRead(phone, async () => json({ success: true }));
+  assert.equal((await crmPage(query)).pagination.total, 0);
+  assert.equal(await unreadForPhone(), 0);
+  await core.updateConversation(phone, { naoLida: true }, actor.id);
+  assert.equal((await crmPage(query)).pagination.total, 1);
+  assert.equal(await unreadForPhone(), 1);
+  await core.updateConversation(phone, { arquivar: true }, actor.id);
+  assert.equal((await crmPage(query)).pagination.total, 0);
+  assert.equal(await unreadForPhone(), 0);
+});
+
+test('a primeira página exibe evento interno escrito depois do relógio da mesma requisição', async (t) => {
+  const phone = '5585911110092';
+  await core.receiveWebhook(mensagem(phone, 'wamid.crm-evento-relogio', 'Olá'));
+  const now = Date.now();
+  t.mock.method(Date, 'now', () => now);
+  await core.updateConversation(phone, { responsavel: 'u1' }, 'u1', 'Maria Souza');
+  const page = await core.messagesFor(phone, undefined, 1);
+  assert.deepEqual(page.messages.map(message => message.text), ['Maria assumiu a conversa']);
+  assert.ok(page.nextBefore);
+  assert.deepEqual((await core.messagesFor(phone, page.nextBefore, 1)).messages.map(message => message.text), ['Olá']);
+});

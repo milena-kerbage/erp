@@ -2,6 +2,8 @@ import {createHash} from 'node:crypto';
 import { erpDB, initializeERP, ERPError } from './core.ts';
 import type { LeadQuery, LeadPage } from '../../features/leads/query.ts';
 import type { Lead, LeadDetails, ChatMessage, ConversationStatus } from '../../features/leads/types.ts';
+import { unreadPhoneCounts } from '../whatsapp/core.ts';
+import { variantesDoTelefone } from '../whatsapp/phone.ts';
 
 export function crmQuery(url:URL):LeadQuery {
   const raw=url.searchParams.get('filter')||'{}';
@@ -31,8 +33,13 @@ export async function crmPage(query:LeadQuery={},limit=50,offset=0,options:{curs
   if(query.eventDays==='none')clauses.push(`COALESCE(${field('eventDate')},'')=''`);
   else if(query.eventDays){const start=new Date(now-day).toISOString().slice(0,10),end=new Date(now+query.eventDays*day).toISOString().slice(0,10);clauses.push(`${field('eventDate')} BETWEEN ? AND ?`);params.push(start,end);}
   if(query.stale){clauses.push(`((COALESCE(${field('lastContactAt')},'')='' AND l.created<=?) OR ${field('lastContactAt')} <= ?)`);params.push(now-7*day,new Date(now-7*day).toISOString());}
-  // Notas internas não são mensagens recebidas; o contador WhatsApp tem seu endpoint próprio.
-  if(query.unread)clauses.push('1=0');
+  if (query.unread) {
+    // Um único parâmetro funciona mesmo quando há mais telefones que o limite de parâmetros do banco.
+    const phoneValues = pg ? 'SELECT json_array_elements_text(CAST(? AS json))' : 'SELECT value FROM json_each(?)';
+    clauses.push(`${field('phone','l.data_json')} IN (${phoneValues})`);
+    const unread = await unreadPhoneCounts();
+    params.push(JSON.stringify([...new Set(unread.flatMap(({ phone }) => variantesDoTelefone(phone)))]));
+  }
   if(query.conversations)clauses.push(`(COALESCE(${field('lastContactAt')},'') <> '' OR EXISTS (SELECT 1 FROM lead_notes n WHERE n.lead_id=l.id))`);
   const search=query.q?.trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   if(search){

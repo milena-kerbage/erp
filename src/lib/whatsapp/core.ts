@@ -249,23 +249,40 @@ export async function conversations(limitOrFilter: number | FiltroConversas = 10
   }
   return {conversations: lista, nextOffset: mais ? offset + limit : null, ...(counts ? {counts} : {})};
 }
+const activeContact = "c.opted_out = 0 AND c.status <> 'resolvida'";
+const unreadInbound = "m.phone = c.phone AND m.direction = 'inbound' AND m.is_read = 0";
+
 export async function unreadConversationCount() {
   await maintenance();
-  const row = await db().prepare(`SELECT COUNT(*) AS count FROM contacts WHERE opted_out = 0 AND status <> 'resolvida' AND (marked_unread = 1 OR EXISTS (SELECT 1 FROM messages WHERE messages.phone = contacts.phone AND direction = 'inbound' AND is_read = 0))`).get() as {count: number};
+  const row = await db().prepare(`SELECT COUNT(*) AS count FROM contacts c WHERE ${activeContact} AND (c.marked_unread = 1 OR EXISTS (SELECT 1 FROM messages m WHERE ${unreadInbound}))`).get() as {count: number};
   return row.count;
+}
+
+export async function unreadPhoneCounts() {
+  await maintenance();
+  const rows = await db().prepare(`SELECT c.phone, COUNT(m.phone) AS count FROM contacts c
+    LEFT JOIN messages m ON ${unreadInbound}
+    WHERE ${activeContact}
+    GROUP BY c.phone, c.marked_unread
+    HAVING COUNT(m.phone) > 0 OR c.marked_unread = 1`).all();
+  return rows.map(row => ({ phone: String(row.phone), count: Number(row.count) || 1 }));
 }
 export async function messagesFor(phoneInput: unknown, before?: string, limit = 100, userId = '') {
   await maintenance(); const phone = phoneNumber(phoneInput);
-  let cutoff = Date.now() + 1, beforeId = '';
+  let cursorClause = '';
+  const filters: (string | number)[] = [phone];
   if (before) {
     if (before.length > 1000) throw new WhatsAppError(400, 'Cursor inválido.', 'INVALID_CURSOR');
     try {
+      let cutoff: number, beforeId = '';
       if (/^\d{4}-/.test(before)) cutoff = Date.parse(before);
       else { const cursor = JSON.parse(Buffer.from(before, 'base64url').toString('utf8')); cutoff = cursor.created; beforeId = cursor.id; if (!Number.isSafeInteger(cutoff) || typeof beforeId !== 'string' || beforeId.length > 300) throw new Error(); }
+      if (!Number.isFinite(cutoff)) throw new Error();
+      cursorClause = 'AND (m.created < ? OR (m.created = ? AND m.id < ?))';
+      filters.push(cutoff, cutoff, beforeId);
     } catch { throw new WhatsAppError(400, 'Cursor inválido.', 'INVALID_CURSOR'); }
   }
-  if (!Number.isFinite(cutoff)) throw new WhatsAppError(400, 'Cursor inválido.', 'INVALID_CURSOR');
-  const rows = await db().prepare(`${messageSelect} WHERE m.phone = ? AND (m.created < ? OR (m.created = ? AND m.id < ?)) ORDER BY m.created DESC, m.id DESC LIMIT ?`).all(phone, cutoff, cutoff, beforeId, limit + 1) as MessageRow[];
+  const rows = await db().prepare(`${messageSelect} WHERE m.phone = ? ${cursorClause} ORDER BY m.created DESC, m.id DESC LIMIT ?`).all(...filters, limit + 1) as MessageRow[];
   const more = rows.length > limit; rows.length = Math.min(rows.length, limit);
   rows.reverse();
   return { messages: rows.map(messageFromRow), conversation: await conversation(phone, userId), nextBefore: more ? Buffer.from(JSON.stringify({created: rows[0].created, id: rows[0].id})).toString('base64url') : null };

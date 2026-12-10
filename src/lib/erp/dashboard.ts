@@ -39,18 +39,40 @@ export async function dashboardSummary(now=Date.now(),offsetMinutes=180){
     // ou no funil de clientes (pelo histórico da ficha). Sem esse registro, vale o mês em que a ficha foi criada.
     const MESES=6,inicioSerie=at(month-(MESES-1),1),clientes=funnels.find(f=>f.id==='clientes');
     const abertas=new Set((sales?.stages??[]).map(stage=>stage.id).filter(id=>id!==closed)),fechou=new Set([closed,...(clientes?.stages??[]).map(stage=>stage.id).filter(id=>!abertas.has(id))]);
-    const vendas=await db.prepare(`SELECT ${budget} AS budget,created,details_json FROM leads WHERE archived_at IS NULL AND ${client} AND updated>=? LIMIT 5000`).all(sales?.id??'',closed,inicioSerie);
-    const porMes=new Map<string,{value:number;count:number}>();
-    for(const row of vendas){
-      let quando=Number(row.created),dentro=false;
-      try{const ficha=(typeof row.details_json==='string'?JSON.parse(row.details_json):row.details_json) as LeadDetails;for(const item of ficha?.history??[]){if(item.type!=='stage')continue;const agora=fechou.has(String(item.stage));if(agora&&!dentro){const instante=Date.parse(item.at);if(Number.isFinite(instante))quando=instante;}dentro=agora;}}catch{/* ficha sem histórico legível: vale a criação */}
-      if(quando<inicioSerie||quando>=next)continue;
-      const chave=new Date(quando-offset).toISOString().slice(0,7),atual=porMes.get(chave)??{value:0,count:0};atual.value+=Number(row.budget)/100;atual.count+=1;porMes.set(chave,atual);
-    }
+    const history = pg ? "(details_json::jsonb -> 'history')::text" : "CASE WHEN json_valid(details_json) THEN details_json -> '$.history' END";
+    const salesBatch = db.prepare(`SELECT id,${budget} AS budget,created,${history} AS history FROM leads
+      WHERE archived_at IS NULL AND ${client} AND updated >= ? AND id > ? ORDER BY id LIMIT ?`);
+    const batchSize = 500;
+    const porMes = new Map<string, { cents: number; count: number }>();
+    let lastId = '';
+    let vendas: Awaited<ReturnType<typeof salesBatch.all>>;
+    do {
+      vendas = await salesBatch.all(sales?.id ?? '', closed, inicioSerie, lastId, batchSize);
+      for (const row of vendas) {
+        lastId = String(row.id);
+        let quando = Number(row.created), dentro = false;
+        const events = (typeof row.history === 'string' ? JSON.parse(row.history) : row.history) as LeadDetails['history'] | null;
+        for (const item of Array.isArray(events) ? events : []) {
+          if (item?.type !== 'stage') continue;
+          const agora = fechou.has(String(item.stage));
+          if (agora && !dentro) {
+            const instante = Date.parse(item.at);
+            if (Number.isFinite(instante)) quando = instante;
+          }
+          dentro = agora;
+        }
+        if (quando < inicioSerie || quando >= next) continue;
+        const chave = new Date(quando - offset).toISOString().slice(0, 7);
+        const atual = porMes.get(chave) ?? { cents: 0, count: 0 };
+        atual.cents += Number(row.budget);
+        atual.count++;
+        porMes.set(chave, atual);
+      }
+    } while (vendas.length === batchSize);
     // Quanto entrou em orçamentos em cada mês (pela criação da ficha): a linha de comparação do faturamento.
     const mes=pg?`to_char(to_timestamp((created - ${offset})/1000.0) AT TIME ZONE 'UTC','YYYY-MM')`:`strftime('%Y-%m',(created - ${offset})/1000,'unixepoch')`;
     const entradas=new Map((await db.prepare(`SELECT ${mes} AS month,SUM(${budget}) AS budget FROM leads WHERE archived_at IS NULL AND created>=? AND created<? GROUP BY ${mes}`).all(inicioSerie,next)).map(r=>[String(r.month),Number(r.budget)/100]));
-    const revenue=Array.from({length:MESES},(_,indice)=>{const chave=new Date(Date.UTC(year,month-(MESES-1)+indice,1)).toISOString().slice(0,7);return{month:chave,value:porMes.get(chave)?.value??0,count:porMes.get(chave)?.count??0,entered:entradas.get(chave)??0};});
+    const revenue=Array.from({length:MESES},(_,indice)=>{const chave=new Date(Date.UTC(year,month-(MESES-1)+indice,1)).toISOString().slice(0,7),sale=porMes.get(chave);return{month:chave,value:(sale?.cents??0)/100,count:sale?.count??0,entered:entradas.get(chave)??0};});
     // Bebês chegando: o prazo do enxoval. Nascimentos previstos nos próximos 30, 60 e 90 dias e os mais próximos.
     const hoje=new Date(now-offset).toISOString().slice(0,10),ate=(dias:number)=>new Date(now-offset+dias*86400000).toISOString().slice(0,10),nascimento=json('details_json','eventDate');
     const prazo=await db.prepare(`SELECT SUM(CASE WHEN ${nascimento}<=? THEN 1 ELSE 0 END) AS d30,SUM(CASE WHEN ${nascimento}<=? THEN 1 ELSE 0 END) AS d60,COUNT(*) AS d90 FROM leads WHERE archived_at IS NULL AND ${nascimento}>=? AND ${nascimento}<=?`).get(ate(30),ate(60),hoje,ate(90));

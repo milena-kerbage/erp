@@ -53,8 +53,9 @@ export function mesclar(atuais: WhatsAppMessage[], doServidor: WhatsAppMessage[]
   return [...servidor, ...locais].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.id.localeCompare(b.id));
 }
 
-export function useConversas(inicial?: string, opcoes: { semUrl?: boolean; aba?: Aba } = {}) {
+export function useConversas(inicial?: string, opcoes: { semUrl?: boolean; aba?: Aba; chatVisivel?: boolean } = {}) {
   const semUrl = Boolean(opcoes.semUrl);
+  const chatVisivel = opcoes.chatVisivel ?? true;
   const [aba, setAba] = useState<Aba>(opcoes.aba ?? "todas");
   const [busca, setBusca] = useState("");
   const [buscaAtiva, setBuscaAtiva] = useState("");
@@ -191,12 +192,12 @@ export function useConversas(inicial?: string, opcoes: { semUrl?: boolean; aba?:
   }, [selecionado, carregarFio, semUrl]);
   // Lida só quando alguém está olhando: com a aba visível agora ou assim que ela voltar a ficar visível.
   useEffect(() => {
-    if (!selecionado || !conversaSelecionada || !(conversaSelecionada.unreadCount > 0 || conversaSelecionada.markedUnread)) return;
+    if (!chatVisivel || !selecionado || !conversaSelecionada || !(conversaSelecionada.unreadCount > 0 || conversaSelecionada.markedUnread)) return;
     if (document.visibilityState === "visible") { void marcarLida(selecionado); return; }
     const aoVoltar = () => { if (document.visibilityState === "visible") void marcarLida(selecionado); };
     document.addEventListener("visibilitychange", aoVoltar);
     return () => document.removeEventListener("visibilitychange", aoVoltar);
-  }, [selecionado, conversaSelecionada, marcarLida]);
+  }, [chatVisivel, selecionado, conversaSelecionada, marcarLida]);
 
   // Revisão leve: a cada 3 s com a aba visível; quando muda, lista + conversa aberta (só as recentes, mescladas).
   useEffect(() => {

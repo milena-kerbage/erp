@@ -54,7 +54,6 @@ export function LeadDetail({ leadId }: { leadId: string }) {
     sendMessage,
     addAttachments,
     removeAttachment,
-    markRead,
   } = useLeads();
   const composerRef = useRef<ComposerHandle>(null);
   const switchRef = useRef<HTMLDivElement>(null);
@@ -62,11 +61,6 @@ export function LeadDetail({ leadId }: { leadId: string }) {
   const { currentUser: teamMember } = useWorkspace();
 
   useEffect(()=>{let active=true;void hydrate(leadId).finally(()=>{if(active)setRequested(leadId);});return()=>{active=false;};},[leadId,hydrate]);
-
-  // Abrir a oportunidade mostra o chat: a conversa fica lida.
-  useEffect(() => {
-    markRead(leadId);
-  }, [leadId, markRead]);
 
   // Etiquetas já usadas nos outros leads viram sugestão
   const knownTags = useMemo(() => [...new Set(leads.flatMap((item) => item.tags))], [leads]);
@@ -155,7 +149,7 @@ export function LeadDetail({ leadId }: { leadId: string }) {
           onClick={() => setPane("chat")}
         >
           Conversa
-          {pendingMessages > 0 && <span>{pendingMessages}</span>}
+          {pendingMessages > 0 && <span aria-label={`${pendingMessages} ${pendingMessages === 1 ? "mensagem não lida" : "mensagens não lidas"} no WhatsApp`}>{pendingMessages > 99 ? "99+" : pendingMessages}</span>}
         </PaneSwitchItem>
       </PaneSwitch>
 
@@ -192,7 +186,7 @@ export function LeadDetail({ leadId }: { leadId: string }) {
           </ChatTabs>
         )}
         {whatsapp && chatTab === "whatsapp" ? (
-          <ConversaDaOportunidade telefone={whatsapp} lead={lead} funil={funnel} aoMoverEtapa={(stage) => stage !== lead.stage && moveLead(lead.id, stage, teamMember.name)} />
+          <ConversaDaOportunidade telefone={whatsapp} lead={lead} funil={funnel} visivel={!mobile || pane === "chat"} aoMoverEtapa={(stage) => stage !== lead.stage && moveLead(lead.id, stage, teamMember.name)} />
         ) : (
         <LeadChat
           lead={lead}

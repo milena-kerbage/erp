@@ -61,6 +61,21 @@ test('dashboard: faturamento por mês pelo fechamento do histórico e próximos 
   assert.equal(summary.births.d30,1);assert.equal(summary.births.next[0].baby,'Helena');assert.equal(summary.births.next[0].client,false);
  }finally{await db.prepare("DELETE FROM leads WHERE id IN ('venda-outubro','venda-novembro','bebe-10-dias')").run();}
 });
+test('dashboard inclui todas as vendas de instalações com mais de 5 mil fechamentos', async () => {
+ const count = 5001;
+ const data = JSON.stringify({ budget: 12.34 });
+ const batch = JSON.stringify(Array.from({ length: count }, (_, i) => `batch-sale-${String(i).padStart(4,'0')}`));
+ const ids = postgres ? 'SELECT json_array_elements_text(CAST(? AS json)) AS id' : 'SELECT value AS id FROM json_each(?)';
+ await db.prepare(`INSERT INTO leads (id,funnel_id,stage,data_json,details_json,status,revision,created,updated)
+   SELECT id,'vendas','fechado',?,?,'open',1,?,? FROM (${ids}) AS fixtures`)
+   .run(data, '{"history":[]}', now, now, batch);
+ try {
+   const summary = await dashboardSummary(now, 180);
+   assert.deepEqual(summary.revenue.at(-1), { month: '2026-11', value: count * 1234 / 100, count, entered: summary.monthTotal });
+ } finally {
+   await db.prepare("DELETE FROM leads WHERE id LIKE 'batch-sale-%'").run();
+ }
+});
 test('relatórios limitam detalhes de estoque e contam todo o conjunto em SQL',async()=>{
  await db.transaction(async()=>{for(let index=0;index<70;index++){const data={id:`stock-${index}`,resource:'materiais',name:'Linha',unit:'un',quantity:1,minQuantity:2,unitCost:0.25};await db.prepare('INSERT INTO records VALUES (?,?,?,?,?,?,?,?,NULL)').run(data.id,'materiais',JSON.stringify(data),'','',1,now,now);}});
  const result=await reports();assert.equal(result.inventory.low.length,50);assert.equal(result.inventory.lowTotal,70);assert.equal(result.inventory.stockValue,17.5);assert.equal(result.counts.materiais,70);assert.equal(result.leads.total,125);

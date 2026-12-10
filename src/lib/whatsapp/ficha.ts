@@ -5,16 +5,8 @@ import { storeAttachment } from '../erp/files.ts';
 import type { Actor } from '../erp/access.ts';
 import { conversation, phoneNumber, WhatsAppError } from './core.ts';
 import { midiaBytes } from './midia.ts';
-
-export function variantesDoTelefone(phoneInput: string) {
-  const digitos = phoneInput.replace(/\D/g, '');
-  const local = digitos.startsWith('55') && digitos.length >= 12 ? digitos.slice(2) : digitos;
-  const formas = new Set([digitos, local]);
-  if (local.length === 10) formas.add(`${local.slice(0, 2)}9${local.slice(2)}`);
-  if (local.length === 11 && local[2] === '9') formas.add(`${local.slice(0, 2)}${local.slice(3)}`);
-  for (const forma of [...formas]) if (forma.length === 10 || forma.length === 11) formas.add(`55${forma}`);
-  return [...formas].filter(Boolean);
-}
+import { variantesDoTelefone } from './phone.ts';
+export { variantesDoTelefone } from './phone.ts';
 
 /** A oportunidade ativa mais recente com este telefone (ou nenhuma). */
 export async function leadDoTelefone(phoneInput: unknown): Promise<{ id: string; name: string } | null> {

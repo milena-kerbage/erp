@@ -11,6 +11,7 @@ import { formatBudget, formatPhone } from "../../format";
 import type { FunnelStage } from "../../funnels";
 import type { Lead } from "../../types";
 import { StageStep } from "../StageStep";
+import { UnreadBadge } from "../UnreadBadge";
 import {
   Budget,
   Card,
@@ -31,6 +32,7 @@ const MAX_TAGS = 2;
 
 type LeadCardProps = {
   lead: Lead;
+  unread: number;
   /** Etapas do funil do lead (opções do "Mover para"). */
   stages: readonly FunnelStage[];
   dragging: boolean;
@@ -43,6 +45,7 @@ type LeadCardProps = {
 
 export function LeadCard({
   lead,
+  unread,
   stages,
   dragging,
   draggable = true,
@@ -81,6 +84,7 @@ export function LeadCard({
             {formatPhone(lead.phone)}
           </Phone>
         </Identity>
+        <UnreadBadge count={unread} />
 
         {/* Alternativa ao arrastar: funciona no teclado */}
         <Select

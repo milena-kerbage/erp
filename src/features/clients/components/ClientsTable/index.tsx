@@ -45,6 +45,7 @@ import { formatBudget, formatPhone } from "@/features/leads/format";
 import type { Funnel, FunnelStage } from "@/features/leads/funnels";
 import { useFunnels, useTeam, useWorkspace } from "@/features/settings/store";
 import { NewLeadForm } from "@/features/leads/components/NewLeadForm";
+import { UnreadBadge } from "@/features/leads/components/UnreadBadge";
 import { LeadModal } from "../LeadModal";
 import { findChoice, leadSources } from "@/features/leads/options";
 import { babySexes, BabyNeutralIcon, jaNasceu, resumoDoBebe } from "@/features/leads/bebe";
@@ -664,6 +665,7 @@ export function ClientsTable({ funnelId, embedded = false, toolbarEnd, categoria
                           </Inline>
                         </Muted>
                       </CardName>
+                      <UnreadBadge count={unread[lead.id] ?? 0} />
                       <Checkbox
                         label={`Selecionar ${lead.name}`}
                         checked={isSelected}
@@ -801,6 +803,7 @@ export function ClientsTable({ funnelId, embedded = false, toolbarEnd, categoria
                         <NameLink href={`/leads/${lead.id}`} onClick={(clickEvent) => onNameClick(clickEvent, lead.id)}>
                           {lead.name}
                         </NameLink>
+                        <UnreadBadge count={unread[lead.id] ?? 0} />
                       </Inline>
                     </Td>
                     <Td>

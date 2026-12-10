@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFunnels } from "@/features/settings/store";
-import { useWhatsAppUnread } from "@/features/whatsapp/unread";
+import { useWhatsAppUnread, useWhatsAppUnreadByPhone } from "@/features/whatsapp/unread";
 import { erpRequest, errorMessage } from "@/features/erp/client";
 import type { LeadQuery, LeadPage } from "./query";
 import type { Attachment, ChatMessage, ConversationStatus, Lead, LeadDetails, Person } from "./types";
@@ -31,6 +31,7 @@ const emptySnapshot: Snapshot = { leads: [], details: {}, messages: {}, statuses
 /** CRM data comes from the database; notes and attachment uploads remain internal to the atelier. */
 export function LeadsProvider({ children }: { children: ReactNode }) {
   const { findFunnel } = useFunnels();
+  const unreadByPhone = useWhatsAppUnreadByPhone();
   const [snapshot, setSnapshot] = useState<Snapshot>(emptySnapshot);
   const live = useRef(snapshot);
   const queues = useRef(new Map<string, Promise<unknown>>());
@@ -153,7 +154,14 @@ export function LeadsProvider({ children }: { children: ReactNode }) {
     await erpRequest(`/leads/${encodeURIComponent(id)}/notes`, "POST", { text: input.text, attachmentIds: attachments.map(item => item.id) }); return true;
   }).then(Boolean), [mutate, upload]);
   const markRead = useCallback(() => {}, []);
-  const unread = useMemo<Record<string, number>>(() => ({}), []);
+  const unread = useMemo<Record<string, number>>(() => {
+    const counts: Record<string, number> = {};
+    for (const lead of snapshot.leads) {
+      const count = unreadByPhone.get(lead.phone);
+      if (count) counts[lead.id] = count;
+    }
+    return counts;
+  }, [snapshot.leads, unreadByPhone]);
   const value: LeadsContextValue = { ...snapshot, loading, error, refresh, configureList, loadMore, listIds, pagination, byStage, hydrate, createLead, archiveLead, moveLead, sendMessage, addAttachments, removeAttachment, setOwner, updateLead, updateDetails, changeFunnel, unread, markRead, setConversationStatus };
   return <LeadsContext.Provider value={value}>{error && <div role="alert" style={{ padding: "1rem", background: "#fff1ef", color: "#8b2920" }}>CRM: {error} <button type="button" onClick={() => void refresh()}>Atualizar dados</button></div>}{children}</LeadsContext.Provider>;
 }

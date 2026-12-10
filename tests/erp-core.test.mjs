@@ -59,7 +59,9 @@ test('funis e etapas validam ordem e referências de leads ativos e arquivados',
  await deleteFunnel('vendas',vendas.revision,actor);assert.equal((await workspaceSnapshot()).funnels.some(item=>item.id==='vendas'),false);
 });
 test('CRM grava alterações e histórico atribuído ao ator; concorrência rejeita um escritor obsoleto',async()=>{
- const created=await createLead({lead:leadInput,details:{email:'cliente@example.test',source:'Feira presencial',eventDate:'2026-11-20'}},actor);
+ const {tags: _tags, ...input}=leadInput;
+ const created=await createLead({lead:input,details:{email:'cliente@example.test',source:'Feira presencial',eventDate:'2026-11-20'}},actor);
+ assert.deepEqual(created.lead.tags, []);
  const results=await Promise.allSettled([updateLead(created.lead.id,{revision:1,lead:{stage:'contato'}},actor),updateLead(created.lead.id,{revision:1,lead:{stage:'fechado'}},actor)]);
  assert.equal(results.filter(item=>item.status==='fulfilled').length,1);assert.equal(results.filter(item=>item.status==='rejected' && item.reason.code==='REVISION_CONFLICT').length,1);
  let snapshot=await leadsSnapshot();assert.equal(snapshot.leads[0].revision,2);assert.equal(snapshot.details[created.lead.id].history.length,2);assert.equal(snapshot.details[created.lead.id].history[1].by,actor.name);

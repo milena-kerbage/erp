@@ -293,6 +293,7 @@ export function LeadsBoard({ funnelId, toolbarEnd }: LeadsBoardProps) {
                 <LeadCard
                   key={lead.id}
                   lead={lead}
+                  unread={unread[lead.id] ?? 0}
                   stages={funnel.stages}
                   dragging={draggingId === lead.id}
                   draggable={!mobile}

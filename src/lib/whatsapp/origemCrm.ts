@@ -1,7 +1,7 @@
 import { ensureSalesLead, erpDB, initializeERP, lockErpCore, registerInboundLeadContact } from '../erp/core.ts';
 import type { Actor } from '../erp/access.ts';
 import { registrarOrigemNoLead } from '../loja/gestao/leads.ts';
-import { variantesDoTelefone } from './ficha.ts';
+import { variantesDoTelefone } from './phone.ts';
 import { db } from './core.ts';
 import type { Database } from '../database.ts';
 import type { OrigemDetectada } from './origem.ts';

@@ -246,8 +246,9 @@ function validateLead(input: Json, current?: Lead) {
   const phone = rawPhone.replace(/[+()\s.-]/g,''); if (!/^[1-9]\d{7,14}$/.test(phone)) throw new ERPError(400,'Informe o telefone com DDD ou DDI, entre 8 e 15 dígitos.','INVALID_PHONE');
   const budget = number(merged.budget ?? 0,'Orçamento');
   const funnelId = identifier(merged.funnelId ?? 'vendas','Funil'), stage = identifier(merged.stage ?? 'novo','Etapa');
-  if (!Array.isArray(merged.tags ?? []) || (merged.tags as unknown[]).length > 20) throw new ERPError(400,'Informe até 20 etiquetas.','INVALID_INPUT');
-  const tags = [...new Set(((merged.tags ?? []) as unknown[]).map(tag => text(tag,'Etiqueta',60,true)))];
+  const rawTags = merged.tags ?? [];
+  if (!Array.isArray(rawTags) || rawTags.length > 20) throw new ERPError(400,'Informe até 20 etiquetas.','INVALID_INPUT');
+  const tags = [...new Set(rawTags.map(tag => text(tag,'Etiqueta',60,true)))];
   let photoUrl: string | null = null;
   if (merged.photoUrl !== undefined && merged.photoUrl !== null) photoUrl = url(merged.photoUrl,'Foto');
   return {name,phone,budget,funnelId,stage,tags,photoUrl};
